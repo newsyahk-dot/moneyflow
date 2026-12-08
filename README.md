@@ -68,6 +68,7 @@ npx wrangler deploy --dry-run  # 올릴 묶음이 만들어지는지
 node tests/e2e/fake-ai.mjs 8799 &
 npx wrangler dev --port 8788 --var ANTHROPIC_API_KEY:sk-fake-local --var ANTHROPIC_BASE_URL:http://127.0.0.1:8799 &
 node tests/e2e/e2e.cjs
+node tests/e2e/vat.cjs            # 부가세 내는 날과 금액(서버 없이 돈다)
 
 # 실제 AI 로 한 바퀴 (돈이 든다: 8번 호출에 6원쯤. 호출 상한 16번)
 MF_TEST_KEY=<열쇠가 든 환경변수 값> node tests/e2e/real-server.mjs . 8790 16 &
@@ -77,6 +78,8 @@ node tests/e2e/real.cjs
 `tests/files/` 의 엑셀 세 개는 지어낸 시험 파일이다(이름·전화번호도 지어낸 것). **실제 정산 파일은 저장소에 넣지 않는다** — `.gitignore` 가 `*.xlsx`·`*.csv` 를 막는다.
 
 ## 아직 확인하지 못한 것
+
+- 부가세는 일반과세자이고 물건값을 세금계산서로 공제받는다고 본 어림값이다. 1·7월 25일에 내고 4·10월 25일에 지난 반기 세액의 절반을 미리 낸다고 봤다. 오늘 이전에 쌓인 세액은 지금 판매 속도로 채운다. 간이과세자, 환급, 종합소득세는 넣지 않았다(`tests/e2e/vat.cjs`).
 
 - 한 주소(IP)의 1분·하루 상한이 실제 주소에서 막는지는 확인하지 못했다. 클라우드 작업 환경은 나가는 주소가 요청마다 바뀌어서 같은 주소로 세어지지 않는다(연달아 60번 넘게 보내도 막히지 않았다). 로컬 실행 환경과 테스트에서는 막힌다. 사이트 전체 하루 상한은 주소와 상관없이 센다.
 

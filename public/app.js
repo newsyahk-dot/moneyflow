@@ -43,11 +43,18 @@ function simOne(p,settleKey,fixed,o){
   const st=SETTLE[settleKey];
   const inflow=new Float64Array(HH+130),cash=new Float64Array(HH),stockOut=new Float64Array(HH),inn=new Float64Array(HH),gr=new Float64Array(HH);
   const buys=[];
-  let bal=0,stock=p.stock,onOrder=[],acc=0,vatAcc=0,vatHalf=0,so=0;
+  let bal=0,stock=p.stock,onOrder=[],acc=0,vatAcc=0,vatDue=0,vatPre=0,vatLast=0,so=0;const tax=new Float64Array(HH);
   const past=p.units/30,demand=past*sm,g=o.g||0;
   const stor=p.stor||0,sref=p.sref||1,r=p.r||0;
   {const g=past*p.price*(1-r),net=g-(g*p.fee/100+past*(p.logi+r*p.retc)+past*p.price*p.ad/100+stor/30)*1.1;
    for(let t=-60;t<0;t++)(SETTLE[o.seed]||st).parts.forEach(([sh,spec])=>{const at=payDay(t,spec)+delay;if(at>=0&&at<inflow.length)inflow[at]+=net*sh})}
+  /* 부가세(일반과세자). 반기마다 모아 1월 25일·7월 25일에 내고, 4월 25일·10월 25일에는 지난 반기 세액의 절반을 미리 낸다(예정고지).
+     오늘 이전에 이번 반기에 이미 쌓인 세액과 이미 미리 낸 돈은, 지금 판매 속도가 이어져 왔고 판 만큼 물건을 사 왔다고 보고 채운다. */
+  {const gp=past*(1-r)*p.price,vd=gp/11-(gp*p.fee/100+past*(p.logi+r*p.retc)+past*p.price*p.ad/100+stor/30)*.1-past*(1-r)*p.cost/11;
+   const d0=dayOf(0),m0=d0.getMonth(),half=new Date(d0.getFullYear(),m0<6?0:6,1),pre=new Date(d0.getFullYear(),m0<6?3:9,25);
+   vatLast=Math.max(vd*182.5,0);vatAcc=vd*Math.round((d0-half)/864e5);
+   if(d0>pre)vatPre=vatLast/2;
+   if((m0===0||m0===6)&&d0.getDate()<=25)vatDue=vatLast/2}
   const place=(t,q)=>{const pay=q*cost*.5;stockOut[t]+=pay;onOrder.push({q,at:t+p.lead});buys.push(t);return pay};
   for(let t=0;t<HH;t++){
     const d=dayOf(t);let out=0;const gf=g?Math.pow(1+g,t/30):1,dem=demand*gf;
@@ -65,11 +72,13 @@ function simOne(p,settleKey,fixed,o){
     else if(plan&&t<adapt){if(plan.includes(t))out+=place(t,p.qty)}
     else if(!(man&&t<man.t)&&dem>0&&stock+pipe<=dem*(p.lead+14))out+=place(t,Math.round(p.qty*gf));
     if(d.getDate()===25)out+=fixed;
-    if(d.getDate()===25&&(d.getMonth()===0||d.getMonth()===6)){out+=Math.max(vatHalf,0);vatHalf=0}
-    if(d.getDate()===30&&(d.getMonth()===5||d.getMonth()===11)){vatHalf+=vatAcc;vatAcc=0}
+    {const dd=d.getDate(),mm=d.getMonth();
+     if(dd===25&&(mm===0||mm===6)){tax[t]+=vatDue;out+=vatDue;vatDue=0}
+     if(dd===25&&(mm===3||mm===9)){const pr=vatLast/2;tax[t]+=pr;out+=pr;vatPre+=pr}
+     if(dd===30&&(mm===5||mm===11)){vatDue+=Math.max(vatAcc-vatPre,0);vatLast=Math.max(vatAcc,0);vatAcc=0;vatPre=0}}
     gr[t]=gross;inn[t]=inflow[t];bal+=inflow[t]-out;cash[t]=bal;
   }
-  return {cash,stockOut,inn,buys,so,gr,acc:acc-fixed*Math.round(HH/30.4)};
+  return {cash,stockOut,inn,buys,so,gr,tax,acc:acc-fixed*Math.round(HH/30.4)};
 }
 function unit(p,lg,fp,rc){const L=lg==null?p.logi:lg,F=fp==null?p.fee:fp,r=p.r||0,rev=p.price*(1-r)/1.1,fee=p.price*(1-r)*F/100,ret=r*(rc==null?(p.retc||0):rc),ad=p.price*p.ad/100,cost=(1-r)*p.cost/1.1,stor=p.units>0?(p.stor||0)/p.units:0;const profit=rev-fee-L-ret-stor-ad-cost;return {rev,fee,logi:L,ret,stor,ad,cost,profit,month:profit*p.units}}
 function breakEven(p){const r=p.r||0,k=(1-r)/1.1-(1-r)*(p.feeLast==null?p.fee:p.feeLast)/100-p.ad/100;if(k<=.02)return null;return Math.ceil(((p.last==null?p.logi:p.last)+r*(p.retLast==null?(p.retc||0):p.retLast)+(p.units>0?(p.stor||0)/p.units:0)+(1-r)*p.cost/1.1)/k/100)*100}
@@ -77,8 +86,8 @@ function breakEven(p){const r=p.r||0,k=(1-r)/1.1-(1-r)*(p.feeLast==null?p.fee:p.
 let SVC=0;const SVC_MIN=1e6,SVC_DEFAULT=55000;
 function run(ps,settle,start,fixed,o){
   const HH=(o&&o.H)||H;
-  const cash=new Float64Array(HH).fill(start),stockOut=new Float64Array(HH),inn=new Float64Array(HH),gross=new Float64Array(HH);let acc=0;const buys=[],so={};
-  ps.forEach((p,i)=>{const R=simOne(p,settle,i===0?fixed:0,o);for(let t=0;t<HH;t++){cash[t]+=R.cash[t];stockOut[t]+=R.stockOut[t];inn[t]+=R.inn[t];gross[t]+=R.gr[t]}acc+=R.acc;so[p.name]=R.so;R.buys.forEach(t=>buys.push([t,p.name]))});
+  const cash=new Float64Array(HH).fill(start),stockOut=new Float64Array(HH),inn=new Float64Array(HH),gross=new Float64Array(HH),tax=new Float64Array(HH);let acc=0;const buys=[],so={};
+  ps.forEach((p,i)=>{const R=simOne(p,settle,i===0?fixed:0,o);for(let t=0;t<HH;t++){cash[t]+=R.cash[t];stockOut[t]+=R.stockOut[t];inn[t]+=R.inn[t];gross[t]+=R.gr[t];tax[t]+=R.tax[t]}acc+=R.acc;so[p.name]=R.so;R.buys.forEach(t=>buys.push([t,p.name]))});
   let svcPaid=0;
   if(SVC>0){const pastDay=ps.reduce((x,p)=>x+p.units/30*p.price,0);let cum=0;
     for(let t=0;t<HH;t++){if(dayOf(t).getDate()===1){let m=0;for(let k=1;k<=30;k++){const d=t-k;m+=d>=0?gross[d]:pastDay}if(m>=SVC_MIN){cum+=SVC;acc-=SVC/1.1}}cash[t]-=cum}
@@ -86,7 +95,8 @@ function run(ps,settle,start,fixed,o){
   let mi=0,below=0,first=-1,last=-1,area=0;
   for(let t=0;t<HH;t++){if(cash[t]<cash[mi])mi=t;if(cash[t]<0){below++;area-=cash[t];if(first<0)first=t;last=t}}
   const rec=last>=0&&last+1<HH?last+1:-1;
-  return {cash,stockOut,inn,acc,mi,min:cash[mi],below,first,last,area,rec,buys,so,svcPaid,end:cash[HH-1]};
+  const taxes=[];for(let t=0;t<HH;t++)if(tax[t]>0)taxes.push([t,tax[t]]);
+  return {cash,stockOut,inn,acc,mi,min:cash[mi],below,first,last,area,rec,buys,so,svcPaid,taxes,end:cash[HH-1]};
 }
 
 /* ── 파일 읽기 ── */
@@ -337,7 +347,7 @@ function renderSummary(){
   {const hero=(lab,v,cls,sub)=>'<div class="hero"><small>'+lab+'</small><b'+(cls?' class="'+cls+'"':'')+'>'+man(v).replace(/만 원$/,'<span>만 원</span>')+'</b><i>'+sub+'</i></div>';
    const row=(a,b,cls)=>'<div><small>'+a+'</small><strong'+(cls?' class="'+cls+'"':'')+'>'+b+'</strong></div>';
    const pl=n.acc>=0?row("6개월 동안 남는 돈",man(n.acc)):row("6개월 동안 손해",man(n.acc),"loss");
-   const fee=R.promo?row(md(R.B.pe)+"부터 쿠팡 요금",(R.promoInc>=0?"한 달 +":"한 달 −")+man(R.promoInc)):"";
+   const fee=(R.promo?row(md(R.B.pe)+"부터 쿠팡 요금",(R.promoInc>=0?"한 달 +":"한 달 −")+man(R.promoInc)):"")+n.taxes.map(([t,v])=>row(md(t)+" 부가세(어림)",man(v))).join("");
    if(neg)h+='<p class="eye">지금대로면</p><p class="verdict">'+mon+'월에 통장 돈이<br><span class="loss">모자라요</span></p>'
      +'<p class="say">'+(n.acc>=0?"장사는 남는 장사예요. 돈이 나가는 날이 들어오는 날보다 빨라서 통장이 비는 때가 있어요.":"통장은 "+md(n.first)+"부터 모자라기 시작해요.")+'</p>'
      +hero("가장 모자랄 때",n.min,"loss",md(n.mi))+'<div class="facts">'+row("모자란 날 수",n.below+"일")+pl+fee+'</div>';
@@ -431,7 +441,7 @@ function renderDetail(){
   as.push("이미 팔았지만 아직 못 받은 정산금도 넣었어요. 지난 두 달도 파일의 평균만큼 팔렸다고 보고 계산했어요.");
   as.push("주문할 때 물건값의 절반, 도착할 때 나머지 절반을 낸다고 봤어요. 재고가 ‘받기까지 걸리는 날 + 2주’ 치 아래로 내려가면 주문한다고 봤어요.");
   as.push("정산금이 들어오는 날은 일반적으로 알려진 주기를 썼어요. 실제 입금일과 다를 수 있어요.");
-  as.push("부가세는 반년에 한 번 내는 것으로 단순하게 넣었어요. 종합소득세는 넣지 않았어요.");
+  as.push("부가세는 일반과세자 기준으로 넣었어요. 1월 25일과 7월 25일에 내고, 4월 25일과 10월 25일에는 지난 반기 세액의 절반을 미리 낸다고 봤어요. 오늘 이전에 쌓인 세액은 지금 판매 속도가 이어져 왔고 판 만큼 물건을 사 왔다고 보고 채웠어요. 물건값은 세금계산서를 받아 공제받는다고 봤어요. 미리 낸 돈이 더 많아 돌려받는 부가세는 넣지 않았어요. 간이과세자이거나 세금계산서 없이 물건을 사면 실제와 달라요. 어림값이고, 실제 세액은 홈택스나 세무사에게 확인해 주세요.");as.push("종합소득세는 넣지 않았어요.");
   h+='<div class="blk" data-part="detail-notes"><h2>낯선 말 풀이</h2><dl class="words"><dt>월정산</dt><dd>쿠팡이 한 달 동안 판 돈을 모아서 다음 달에 한 번에 주는 방식이에요.</dd><dt>주정산</dt><dd>한 주 동안 판 돈의 대부분을 다음 주에 먼저 주는 방식이에요.</dd><dt>선정산</dt><dd>받을 정산금을 수수료를 내고 미리 당겨 받는 서비스예요.</dd><dt>본전 가격</dt><dd>한 개 팔았을 때 남는 돈이 0원이 되는 판매가예요.</dd><dt>남는 돈</dt><dd>판 돈에서 수수료·배송·광고·물건값·매달 나가는 돈을 뺀 이익이에요. 통장에 실제로 있는 돈과는 달라요.</dd></dl></div>';
   h+='<div class="blk" data-part="detail-notes"><h2>계산할 때 이렇게 봤어요</h2><div class="fine"><ul>'+as.map(a=>"<li>"+a+"</li>").join("")+'</ul></div></div>';
   h+='<a class="go ghost" data-part="all" href="#summary"><span>한 장 요약으로 돌아가기</span><span aria-hidden="true">←</span></a></article>';
@@ -668,6 +678,7 @@ function aiOverview(){
     앞으로_6개월:{통장이_가장_적은_날:md(n.mi),그날_통장:wman(n.min),통장이_마이너스인_날수:n.below,장사_손익:pl(n.acc)},
     달마다_가장_적은_통장:Object.fromEntries(Object.entries(m).map(([k,o])=>[k,wman(o.v)+" ("+o.d+")"])),
     예정된_주문:n.buys.filter(b=>b[0]<150).sort((a,b)=>a[0]-b[0]).map(([t,name])=>{const p=R.ps.find(q=>q.name===name);return md(t)+" "+name+" "+cm(p.qty)+"개. 주문할 때 "+wman(p.qty*p.cost/2)+", "+md(t+p.lead)+" 도착할 때 "+wman(p.qty*p.cost/2)}),
+    부가세로_나가는_돈:n.taxes.length?n.taxes.map(([t,v])=>md(t)+" "+wman(v)):"6개월 안에 없음",
     쿠팡_요금_변화:R.promo?md(R.B.pe)+"부터 바뀌고 한 달에 "+wman(R.promoInc)+" 더 나감":"없음",
     상품:R.ps.map(p=>({이름:p.name,한_달_판매_개수:Math.round(p.units),판매가_원:Math.round(p.price),지금_재고:Math.round(p.stock),한_번에_주문하는_수량:p.qty,주문_후_받기까지_일수:p.lead,한_개_물건값_원:p.cost,반품률:(Math.round(p.r*1000)/10)+"%",한_개당_남는_돈_지금_원:Math.round(p.u0.profit),한_개당_남는_돈_요금_바뀐_뒤_원:Math.round(p.u.profit),한_달_손익_요금_바뀐_뒤:wman(p.u.month)})),
     나쁜_일이_겹칠_때:{가정:"판매 30% 감소, 정산 2주 지연, 물건값 10% 상승이 한꺼번에 옴",통장이_비는_첫날:R.worst.first>=0?md(R.worst.first):"6개월 안에 없음",통장이_가장_적은_날:md(R.worst.mi),그날_통장:wman(R.worst.min)}};
@@ -893,7 +904,7 @@ function aiFacts(){
     물건값을_안_적어서_계산에서_뺀_상품:B.rows.filter(r=>!r.ok).map(r=>clip(r.name,60)),
     비어_있어서_가정으로_채운_값:B.rows.filter(r=>r.ok&&r.assumed.length).map(r=>clip(r.name,60)+": "+r.assumed.join(", ")),
     매출_상위_열_개에_못_든_상품:B.rest.n?{상품_수:B.rest.n,매출_비중:pct(B.rest.share*100)}:"없음",
-    계산이_확인하지_못한_것:["쿠팡 요금 할인이 끝나는 날과 그 뒤 요금은 쿠팡 공식 공지가 아닌 자료 기준","정산받는 날은 일반 규칙으로 계산했고 이 가게의 실제 입금일과 다를 수 있음","파일의 수수료·배송비가 부가세 포함인지 확인 못 함"]};
+    계산이_확인하지_못한_것:["쿠팡 요금 할인이 끝나는 날과 그 뒤 요금은 쿠팡 공식 공지가 아닌 자료 기준","정산받는 날은 일반 규칙으로 계산했고 이 가게의 실제 입금일과 다를 수 있음","파일의 수수료·배송비가 부가세 포함인지 확인 못 함","부가세는 일반과세자이고 물건값을 공제받는다고 본 어림값. 종합소득세는 넣지 않음"]};
 }
 let LOOK=null;
 function lookCheck(res,pack){
