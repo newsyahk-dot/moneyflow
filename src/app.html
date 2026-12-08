@@ -1144,8 +1144,12 @@ function renderStress(){
   const out=$("s-out");
   if(!R||R.empty){out.innerHTML='<p class="say">자료 넣기에서 파일과 물건값을 먼저 넣어 주세요.</p>';$("s-custom").innerHTML="";return}
   const rs=CASES.map(([n,o])=>[n,run(R.ps,R.settle,R.start,R.fixed,stressOpt(o))]),base=rs[0][1],worst=rs[4][1];
+  const ONE_SAY=["판매가 30%만 줄어도","정산이 2주만 늦어져도","물건값이 10%만 올라도"];
+  const ones=[1,2,3].map(i=>[i,rs[i][1]]).filter(x=>x[1].first>=0).sort((x,y)=>x[1].first-y[1].first),one=ones[0];
   let h="";
   if(base.first>=0)h+='<p class="verdict">아무 일 없어도 <span class="loss">'+(base.first===0?"오늘부터":base.first+"일 뒤")+'</span> 통장이 비어요</p><p class="say">나쁜 일을 따지기 전에 지금 계획부터 손봐야 해요. 한 장 요약의 할 일을 먼저 보세요.</p>';
+  /* 한 가지만으로도 통장이 비는 경우가 있으면 그것부터 말한다(겹쳐야만 비는 것처럼 들리지 않게) */
+  else if(one){const [i,r]=one,more=ones.length-1;h+='<p class="verdict">'+ONE_SAY[i-1]+' <span class="loss">'+(r.first===0?"오늘부터":r.first+"일 뒤")+'</span> 통장이 비어요</p><p class="say">지금 계획대로면 6개월을 버텨요. 그런데 이 한 가지만으로 '+md(r.first)+'부터 모자라요.'+(more?' 다른 '+more+'가지도 하나씩만 와도 모자라요.':'')+' 셋이 한꺼번에 오면 가장 모자랄 때 '+man(-worst.min)+'이에요.</p>'}
   else if(worst.first>=0)h+='<p class="verdict">나쁜 일이 겹치면 <span class="loss">'+worst.first+'일 뒤</span> 통장이 비어요</p><p class="say">지금 계획대로면 6개월을 버텨요. 그런데 판매가 줄고 정산이 늦어지고 물건값이 오르는 일이 한꺼번에 오면 '+md(worst.first)+'부터 모자라요.</p>';
   else h+='<p class="verdict">나쁜 일이 겹쳐도 <span class="good">6개월은 버텨요</span></p><p class="say">판매가 30% 줄고 정산이 2주 늦어지고 물건값이 10% 올라도 통장이 마이너스가 되지 않아요.</p>';
   let cs='<h2>경우마다 며칠 버티나요</h2><ul class="sr">'+rs.map(([n,r])=>stressRow(n,r)).join("")+'</ul>';
