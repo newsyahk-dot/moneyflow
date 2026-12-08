@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="쿠팡 정산 파일을 넣으면 앞으로 6개월 동안 통장에 돈이 얼마나 남는지 계산해요. 파일은 이 브라우저 안에서만 읽어요.">
+<title>돈 흐름 진단</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="pbar" id="prog" role="progressbar" aria-label="진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="prog-bar"></i></div>
+<div class="band"><div class="wrap">
+
+<div class="top">
+  <div class="bar">
+    <a class="nav-back" id="nav-back" href="#summary" aria-label="이전 화면" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <a class="nav-tag" id="nav-tag" href="#input" hidden>예시 가게 · <b>내 파일 넣기</b></a>
+    <a class="nav-menu" id="nav-menu" href="#menu" aria-label="전체 메뉴"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
+  </div>
+</div>
+
+<section class="view" id="v-summary"><div class="narrow" id="sum"></div>
+</section>
+<section class="view" id="v-look" hidden>
+<p class="note narrow" id="look-none" hidden><span>이 화면에서는 AI 기능을 쓸 수 없어요. 나머지 계산은 그대로 쓸 수 있어요.</span></p>
+<div class="narrow" id="look" hidden><article class="sheet"><div class="blk">
+  <h2>AI가 살펴본 점</h2>
+  <p class="lede" id="look-lede">올린 자료에서 이 가게만의 주의할 점을 찾아봐요.</p>
+  <ul class="looks" id="look-list"></ul>
+  <div id="look-q" hidden><p style="font-size:15px;font-weight:600;margin-bottom:4px">확인해 보면 좋은 것</p><ul class="fine" id="look-qs" style="margin:0;padding-left:1.2em"></ul></div>
+  <div class="rowbtn"><button class="btn" id="btn-look" type="button">AI에게 살펴보기 맡기기</button><span class="fine" id="st-look"></span></div>
+  <p class="fine">누르면 계산 결과(상품 이름, 금액, 재고, 주문 계획)가 AI에게 전달돼요. AI가 쓴 글이라 틀릴 수 있어요. 숫자는 계산 결과에 있는 값만 남기고, 없는 숫자가 든 문장은 빼요. <span data-ai="own">누를 때마다 본인 계정의 AI 사용량이 쓰여요.</span><span data-ai="pub" hidden>계산 결과는 이 사이트의 서버를 거쳐 AI에게 전달되고, 이 사이트는 그 내용을 저장하지 않아요. 하루에 쓸 수 있는 횟수가 정해져 있어요.</span></p>
+</div></article></div>
+</section>
+
+<section class="view" id="v-menu" hidden><div class="narrow">
+<article class="sheet">
+  <div class="blk">
+    <h1 class="eye">돈 흐름 진단</h1>
+    <h2>무엇을 볼까요?</h2>
+    <p class="lede">쿠팡 정산 파일을 넣으면 앞으로 6개월 동안 통장에 돈이 얼마나 남는지 계산해요. 파일은 이 브라우저 안에서만 읽어요. AI 기능을 쓸 때만 계산 결과가 밖으로 전달돼요.</p>
+  </div>
+  <div class="blk"><h3>결과 보기</h3><nav class="rows" id="menu-out" aria-label="결과 화면"></nav></div>
+  <div class="blk"><h3>계산 근거</h3><nav class="rows" id="menu-more" aria-label="계산 근거 화면"></nav></div>
+  <div class="blk"><h3>자료 넣기</h3><nav class="rows" id="menu-in" aria-label="자료 넣는 화면"></nav>
+    <div class="rowbtn" style="margin-top:6px"><button class="btn" id="btn-example" type="button">예시 가게로 돌아가기</button><button class="btn" id="btn-reset" type="button">적은 값 모두 지우기</button></div></div>
+</article>
+</div></section>
+
+<section class="view" id="v-order" hidden><div class="narrow">
+<article class="sheet">
+  <div class="blk" data-part="order">
+    <h2>이 주문, 넣어도 되나요?</h2>
+    <p class="lede">주문하려는 상품과 수량, 날짜를 고르면 통장이 버티는지 알려 드려요.</p>
+    <div class="three">
+      <label for="o-prod">상품<select id="o-prod"></select></label>
+      <label for="o-qty">주문 수량<div class="in"><input id="o-qty" inputmode="numeric"><span>개</span></div></label>
+      <label for="o-date">주문하는 날<input type="date" id="o-date"></label>
+    </div>
+  </div>
+  <div class="blk" id="o-out"></div>
+</article>
+</div></section>
+
+<section class="view" id="v-stress" hidden><div class="narrow">
+<article class="sheet">
+  <div class="blk" id="s-out"></div>
+  <div class="blk" data-part="stress-try">
+    <h2>직접 바꿔 보기</h2>
+    <div class="three">
+      <label for="s-sm"><span>판매가 <b id="s-sm-v"></b> 줄면</span><input type="range" id="s-sm" min="0" max="80" step="5" value="30"></label>
+      <label for="s-delay"><span>정산이 <b id="s-delay-v"></b> 늦어지면</span><input type="range" id="s-delay" min="0" max="30" step="1" value="14"></label>
+      <label for="s-cm"><span>물건값이 <b id="s-cm-v"></b> 오르면</span><input type="range" id="s-cm" min="0" max="30" step="1" value="10"></label>
+    </div>
+    <ul class="sr" id="s-custom"></ul>
+    <p class="fine">처음 두 달은 주문을 지금 계획대로 넣는다고 봤어요. 나빠진 걸 알아채고 주문을 줄이기까지 그만큼 걸린다고 본 거예요. 그 뒤로는 줄어든 판매에 맞춰 주문해요. 물건값 상승은 환율이나 공급가가 오르는 경우예요.</p>
+  </div>
+</article>
+</div></section>
+
+<section class="view" id="v-growth" hidden><div class="narrow">
+<article class="sheet">
+  <div class="blk" data-part="growth">
+    <h2>얼마나 키워도 되나요?</h2>
+    <p class="lede">지금 통장으로 판매를 한 달에 몇 %씩, 1년 동안 늘려도 되는지 알려 드려요.</p>
+    <div>
+      <p style="font-size:15px;margin-bottom:6px">새로 늘린 판매에 드는 광고비</p>
+      <div class="seg" id="seg-adk">
+        <label><input type="radio" name="adk" value="1">지금과 같음</label>
+        <label><input type="radio" name="adk" value="1.5">1.5배</label>
+        <label><input type="radio" name="adk" value="2" checked>2배</label>
+        <label><input type="radio" name="adk" value="3">3배</label>
+      </div>
+      <p class="fine" style="margin-top:6px">판매를 늘릴수록 광고 효율이 떨어지는 것을 반영해요. ‘2배’는 새로 늘어난 판매 한 개를 얻는 데 드는 광고비가 지금의 두 배라는 뜻이에요. 원래 팔리던 만큼의 광고비는 그대로예요.</p>
+    </div>
+  </div>
+  <div class="blk" id="g-out"></div>
+</article>
+</div></section>
+
+<section class="view" id="v-ask" hidden><div class="narrow">
+<article class="sheet">
+  <div class="blk">
+    <h2>AI에게 물어보기</h2>
+    <p class="lede">계산 결과를 보고 쉬운 말로 답해요. 수량이나 날짜를 바꾼 경우도 다시 계산해서 알려 줘요.</p>
+    <p class="fine" id="ai-wait">AI를 쓸 수 있는지 확인하는 중이에요…</p>
+    <p class="note" id="ai-none" hidden><span>이 화면에서는 AI 기능을 쓸 수 없어요. 나머지 계산은 그대로 쓸 수 있어요.</span></p>
+  </div>
+  <div class="blk" id="ai-chat" hidden>
+    <div class="chips" id="ai-chips"></div>
+    <div class="msgs" id="ai-msgs" aria-live="polite"></div>
+    <form id="ai-form" class="askrow">
+      <label class="sr-only" for="ai-q">질문</label>
+      <input id="ai-q" autocomplete="off" placeholder="예: 2월에 왜 통장이 줄어요?">
+      <button class="btn primary" id="ai-send" type="submit">물어보기</button>
+      <button class="btn" id="ai-stop" type="button" hidden>멈추기</button>
+    </form>
+    <p class="fine">질문을 보내면 계산 결과(상품 이름, 금액, 재고, 주문 계획)가 AI에게 전달돼요. 올린 파일 원본과 구매자 정보는 보내지 않아요. 답은 참고용이고 틀릴 수 있어요. 대출 상품, 세무 신고, 투자·환전 시점은 답하지 않아요. <span data-ai="own">물어볼 때마다 본인 계정의 AI 사용량이 쓰여요.</span><span data-ai="pub" hidden>질문과 계산 결과는 이 사이트의 서버를 거쳐 AI에게 전달되고, 이 사이트는 그 내용을 저장하지 않아요. 하루에 쓸 수 있는 횟수가 정해져 있어요.</span></p>
+  </div>
+</article>
+</div></section>
+
+<section class="view" id="v-detail" hidden><div id="det"></div></section>
+
+<section class="view" id="v-input" hidden>
+<div class="narrow steps">
+
+  <div class="qa" data-part="input">
+    <p class="eye">파일</p>
+    <h2 class="q">판매·정산 파일을<br>넣어 주세요</h2>
+    <div class="dz" id="dz-sales"><b>판매·정산 파일</b><span>판매자센터에서 내려받은 엑셀이나 CSV 그대로요. 최근 3개월이면 좋아요.</span><em id="st-sales"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-sales" accept=".xlsx,.xls,.csv,.txt" aria-label="판매·정산 파일 고르기"></div>
+    <p class="hint">파일은 이 브라우저 안에서만 읽어요. 구매자 이름·연락처·주소 칸은 읽지 않아요.</p>
+  </div>
+
+  <div class="qa" data-part="stock">
+    <p class="eye">파일</p>
+    <h2 class="q">재고 파일이<br>있나요?</h2>
+    <div class="dz" id="dz-stock"><b>재고 현황 파일</b><span>없으면 넘어가세요. 뒤에서 상품마다 재고를 직접 적을 수 있어요.</span><em id="st-stock"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-stock" accept=".xlsx,.xls,.csv,.txt" aria-label="재고 현황 파일 고르기"></div>
+  </div>
+
+  <div class="qa" data-part="adfile">
+    <p class="eye">파일</p>
+    <h2 class="q">광고비 파일이<br>있나요?</h2>
+    <div class="dz" id="dz-ad"><b>광고비 파일</b><span>광고 보고서 엑셀이나 CSV예요. 없으면 넘어가세요. 판매 파일의 광고비 칸이나 직접 적은 금액을 써요.</span><em id="st-ad"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-ad" accept=".xlsx,.xls,.csv,.txt" aria-label="광고비 파일 고르기"></div>
+  </div>
+
+  <div class="qa" data-part="check">
+    <p class="eye">파일</p>
+    <h2 class="q">파일을 제대로<br>읽었는지 봐 주세요</h2>
+    <ul class="filelist" id="check-list"></ul>
+    <label id="days-wrap" hidden for="in-days">이 파일은 며칠 동안 판 기록인가요?<div class="in" style="max-width:12em"><input id="in-days" inputmode="numeric"><span>일</span></div><small>파일에 날짜 칸이 없어서 여쭤봐요.</small></label>
+    <details id="mapbox" hidden><summary id="mapsum">파일의 어느 칸을 읽을지</summary>
+      <p class="fine" style="margin-top:8px">자동으로 맞춘 결과예요. 틀린 칸이 있으면 바꿔 주세요.</p>
+      <div class="map" id="map-sales"></div>
+      <div class="map" id="map-stock"></div>
+      <div class="map" id="map-ad"></div>
+    </details>
+    <div class="rowbtn" id="aimap-row" hidden><button class="btn" id="btn-aimap" type="button">AI에게 파일 읽기 맡기기</button><span class="fine" id="st-ai"></span></div>
+    <p class="fine" id="aimap-fine" hidden>어떤 파일인지, 어느 칸을 읽을지 AI가 보고 알려 줘요. 확인을 누르기 전에는 아무것도 바뀌지 않아요. 칸 이름, 날짜 범위, 숫자 자릿수, 그리고 값 종류가 몇 개뿐인 칸의 보기 값(상품 이름, 상태 같은 것)을 보내요. 구매자 이름·연락처·주소로 보이는 칸은 내용을 보내지 않아요.<span data-ai="pub" hidden> 이 사이트의 서버를 거쳐 전달되고, 이 사이트는 그 내용을 저장하지 않아요.</span></p>
+    <div class="readbox" id="ai-read" hidden></div>
+  </div>
+
+  <div class="qa" data-part="cash">
+    <p class="eye">숫자</p>
+    <h2 class="q"><label for="in-cash">지금 사업 통장에<br>얼마 있나요?</label></h2>
+    <div class="in big"><input id="in-cash" inputmode="numeric" placeholder="0"><span>원</span></div>
+    <p class="hint">대략 적어도 돼요. 언제든 고칠 수 있어요.</p>
+  </div>
+
+  <div class="qa" data-part="fixed">
+    <p class="eye">숫자</p>
+    <h2 class="q"><label for="in-fixed">매달 꼬박꼬박<br>얼마가 나가나요?</label></h2>
+    <div class="in big"><input id="in-fixed" inputmode="numeric" placeholder="0"><span>원</span></div>
+    <p class="hint">월세, 인건비, 구독료를 합쳐서요. 물건값과 광고비는 빼고요.</p>
+  </div>
+
+  <div class="qa" data-part="adcost">
+    <div class="qa" id="ad-wrap" hidden>
+      <p class="eye">숫자</p>
+      <h2 class="q"><label for="in-ad">한 달 광고비는<br>얼마인가요?</label></h2>
+      <div class="in big"><input id="in-ad" inputmode="numeric" placeholder="0"><span>원</span></div>
+      <p class="hint">파일에 광고비 칸이 없어서 여쭤봐요. 상품별 매출 비율로 나눠요. 광고를 안 하면 비워 두세요.</p>
+    </div>
+  </div>
+
+  <div class="qa" data-part="buffer">
+    <p class="eye">숫자</p>
+    <h2 class="q">통장에 늘<br>얼마를 남겨 둘까요?</h2>
+    <div class="seg" id="seg-buf">
+      <label><input type="radio" name="buf" value="none">없음</label>
+      <label><input type="radio" name="buf" value="fixed">한 달 치 나가는 돈 <small id="buf-fixed"></small></label>
+      <label><input type="radio" name="buf" value="stress">나쁜 일 대비 <small id="buf-stress"></small></label>
+      <label><input type="radio" name="buf" value="custom">직접 정하기</label>
+    </div>
+    <label id="buf-wrap" for="in-buf" hidden><div class="in big"><input id="in-buf" inputmode="numeric" aria-label="남겨 둘 돈" placeholder="0"><span>원</span></div></label>
+    <p class="hint">주문해도 되는지, 얼마나 키워도 되는지를 이 돈을 남기는 기준으로 판단해요. ‘나쁜 일 대비’는 판매 감소·정산 지연·물건값 상승이 겹칠 때 통장이 더 내려가는 만큼이에요.</p>
+  </div>
+
+  <div class="qa" data-part="settle">
+    <p class="eye">숫자</p>
+    <h2 class="q">쿠팡에서 돈을<br>어떻게 받나요?</h2>
+    <div class="seg" id="seg-settle">
+      <label><input type="radio" name="settle" value="cp_month">월정산 <small>한 달에 한 번</small></label>
+      <label><input type="radio" name="settle" value="cp_week">주정산 <small>매주</small></label>
+      <label><input type="radio" name="settle" value="cp_fast">빠른정산 <small>세이버</small></label>
+    </div>
+    <p class="hint">모르면 판매자센터의 정산 메뉴에서 확인할 수 있어요.</p>
+  </div>
+
+  <div class="qa" data-part="promo">
+    <p class="eye">쿠팡 요금</p>
+    <h2 class="q">입출고·배송비 할인이<br>끝나면 어떻게 될까요?</h2>
+    <div class="seg" id="seg-promo">
+      <label><input type="radio" name="promo" value="list">알려진 정가로 올라요</label>
+      <label><input type="radio" name="promo" value="pct">직접 정하기</label>
+      <label><input type="radio" name="promo" value="off">반영하지 않기</label>
+    </div>
+    <div class="two" id="promo-wrap">
+      <label for="in-pend">할인 마지막 날<input type="date" id="in-pend"></label>
+      <label for="in-ppct" id="ppct-wrap" hidden>지금보다 얼마나 오르나요<div class="in"><input id="in-ppct" inputmode="numeric"><span>%</span></div></label>
+    </div>
+    <details id="fdelta-box"><summary>판매 수수료율도 바뀐다면</summary>
+      <label for="in-fdelta" style="margin-top:10px">할인이 끝난 다음 날부터<div class="in" style="background:var(--bg)"><input id="in-fdelta" inputmode="decimal" placeholder="0"><span>%포인트</span></div><small>오르면 2, 내리면 -1처럼 적어요. 모르면 비워 두세요.</small></label>
+    </details>
+    <p class="hint">잘 모르면 그대로 두고 넘어가도 돼요. 할인 종료일과 정가는 쿠팡 공식 공지가 아니라 다른 자료에서 확인한 값이에요. 판매자센터 공지와 다르면 고쳐 주세요.</p>
+  </div>
+
+  <div class="qa" data-part="storage">
+    <p class="eye">쿠팡 요금</p>
+    <h2 class="q">보관료를<br>넣을까요?</h2>
+    <div class="seg" id="seg-stor">
+      <label id="stor-file"><input type="radio" name="stor" value="file">파일에 있는 만큼</label>
+      <label><input type="radio" name="stor" value="total">한 달 금액 적기</label>
+      <label><input type="radio" name="stor" value="off">넣지 않기</label>
+    </div>
+    <label id="stor-wrap" for="in-stor" hidden><div class="in big"><input id="in-stor" inputmode="numeric" aria-label="한 달 보관료" placeholder="0"><span>원</span></div><small>지난달 쿠팡에 낸 보관료를 적어요.</small></label>
+    <p class="hint">재고가 늘면 보관료도 같은 비율로 늘어난다고 계산해요. 큰 주문을 넣으면 그만큼 더 나가요.</p>
+  </div>
+
+  <div class="qa" data-part="returns">
+    <p class="eye">쿠팡 요금</p>
+    <h2 class="q">반품은<br>얼마나 되나요?</h2>
+    <div class="seg" id="seg-ret">
+      <label id="ret-file"><input type="radio" name="ret" value="file">파일에 있는 만큼 <small id="ret-file-v"></small></label>
+      <label><input type="radio" name="ret" value="rate">반품률 적기</label>
+      <label><input type="radio" name="ret" value="off">넣지 않기</label>
+    </div>
+    <label id="ret-wrap" for="in-ret" hidden>100개 팔면 몇 개가 돌아오나요<div class="in big"><input id="in-ret" inputmode="decimal" placeholder="0"><span>개</span></div></label>
+    <p class="hint">돌아온 물건은 판 돈을 돌려주고 회수비와 재입고비가 더 들어요. 한 달 20개까지는 회수비가 무료라고 계산해요.</p>
+  </div>
+
+  <div class="qa" data-part="service">
+    <p class="eye">쿠팡 요금</p>
+    <h2 class="q">판매자 서비스 이용료를<br>넣을까요?</h2>
+    <div class="seg" id="seg-svc">
+      <label><input type="radio" name="svc" value="on">넣기</label>
+      <label><input type="radio" name="svc" value="off">넣지 않기</label>
+    </div>
+    <label id="svc-wrap" for="in-svc"><div class="in big"><input id="in-svc" inputmode="numeric" placeholder="55,000" aria-label="한 달 서비스 이용료"><span>원</span></div><small>한 달 금액이에요. 부가세 포함.</small></label>
+    <p class="hint">한 달 판매가 100만 원 이상인 달에 나간다고 알려진 요금이에요. 쿠팡 공식 공지에서 확인한 값은 아니에요. ‘매달 나가는 돈’에 이미 넣었다면 ‘넣지 않기’를 고르세요.</p>
+  </div>
+
+  <div id="pcards"></div>
+
+  <div class="qa" data-part="all">
+    <p class="eye">상품</p>
+    <h2 class="q">상품마다 물건값을<br>적어 주세요</h2>
+    <p class="hint">많이 팔린 순서로 10개까지 나와요. 물건값만 적어도 계산돼요.</p>
+    <div class="scroll"><table id="ptable"></table></div>
+    <p class="fine" id="pnote"></p>
+  </div>
+
+  <div class="qa" data-part="all">
+    <h3>적지 않아도 되는 것</h3>
+    <div class="skip"><span>판매가</span><span>판매 수량</span><span>정산금 들어오는 날</span><span>부가세</span><span id="sk-fee">쿠팡 수수료</span><span id="sk-logi">입출고·배송비</span><span id="sk-ad">광고비</span><span id="sk-stor">보관료</span><span id="sk-ret">반품 수량</span></div>
+  </div>
+
+  <button class="go" id="btn-go" type="button" data-part="all"><span>결과 보기</span><span aria-hidden="true">→</span></button>
+</div>
+</section>
+
+<nav class="nextbar" id="nextbar" aria-label="다음 화면"><div class="narrow"><a class="go" id="nav-next" href="#flow"><span id="nav-next-t">통장 흐름 보기</span></a></div></nav>
+
+</div></div>
+<p class="fine sitefoot"><a href="/privacy">개인정보와 자료 안내</a></p>
+<script src="/vendor/xlsx.full.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

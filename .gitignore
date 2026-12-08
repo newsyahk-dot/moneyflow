@@ -1,0 +1,11 @@
+node_modules/
+.dev.vars
+.env
+.wrangler/
+.shots/
+.DS_Store
+# 실제 정산·재고·광고비 파일이 실수로 올라가지 않게 막는다. 지어낸 시험 파일(tests/files)만 예외
+*.xlsx
+*.xls
+*.csv
+!tests/files/*.xlsx

@@ -1,0 +1,18 @@
+{
+  // Cloudflare Workers 설정. 대시보드의 프로젝트 이름과 name 이 같아야 한다.
+  "name": "moneyflow",
+  "compatibility_date": "2026-11-01",
+  // workers.dev 주소를 켠 채로 둔다 — 적지 않으면 배포 때 대시보드에서 켠 값이 꺼질 수 있다
+  "workers_dev": true,
+  // 서버. /api/* 만 처리하고 나머지는 public/ 의 정적 파일을 그대로 준다
+  "main": "src/worker.js",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // 하루 사용량을 세는 저장소(날짜별 횟수와 쓴 돈만). 무료 요금제에서 쓰는 SQLite 기반 Durable Object
+  "durable_objects": { "bindings": [{ "name": "LIMITER", "class_name": "Limiter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Limiter"] }],
+  // AI 상한. 숫자를 바꾸려면 여기를 고치고 커밋한다(대시보드에서 바꾼 일반 변수는 다음 배포 때 이 값으로 되돌아간다)
+  //   AI_DAILY_CALLS 사이트 전체 하루 횟수 · AI_DAILY_USD 사이트 전체 하루 비용(달러, 추정) · AI_IP_DAILY 한 주소의 하루 횟수
+  "vars": { "AI_DAILY_CALLS": "500", "AI_DAILY_USD": "0.5", "AI_IP_DAILY": "60" },
+  // 한 주소(IP)가 1분에 AI 를 부를 수 있는 횟수. Cloudflare 가 세어 준다(대략값)
+  "ratelimits": [{ "name": "PER_MINUTE", "namespace_id": "4101", "simple": { "limit": 20, "period": 60 } }]
+}
