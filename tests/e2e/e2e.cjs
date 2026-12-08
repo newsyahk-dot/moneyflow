@@ -42,6 +42,7 @@ for(const vp of [{w:390,h:800,n:'m'},{w:1000,h:900,n:'d'}]){
   ok(look.includes('지금 통장을 확인하세요')&&!look.includes('77.7'),'맞는 메모는 남고 지어낸 숫자가 든 메모는 빠진다');
   ok(/1개는 뺐어요/.test(look),'뺀 개수를 알려 준다');
   ok(look.includes('서버를 거쳐'),'살펴보기 안내 글도 공개 주소용이다');await p.screenshot({path:OUT+'/'+vp.n+'-look.png'});
+  await go('menu');ok(/AI에게 묻기/.test(await txt('#v-menu'))&&/AI가 살펴본 점/.test(await txt('#v-menu')),'AI가 켜져 있으면 메뉴에 AI 화면 두 개가 나온다');
   // 내 파일 넣기 (보안 정책 아래에서 엑셀이 읽히는지)
   await go('input');await p.setInputFiles('#f-sales',TOOL+'/r-sales.xlsx');await p.waitForTimeout(900);
   const st=await txt('#st-sales');console.log('     파일:',st.slice(0,120));ok(/상품|줄|개/.test(st)&&!/못/.test(st.slice(0,20)),'판매 파일을 읽는다');
@@ -64,5 +65,5 @@ for(const vp of [{w:390,h:800,n:'m'},{w:1000,h:900,n:'d'}]){
  await p.route('**/api/ai',r=>r.fulfill({status:200,contentType:'application/json',body:'{"ok":true,"ai":false,"v":"x"}'}));
  await p.goto(U+'/');await p.waitForTimeout(800);const t=await p.evaluate(()=>document.getElementById('nav-next-t').textContent);
  await p.evaluate(()=>{location.hash='menu'});await p.waitForTimeout(300);const menu=await p.evaluate(()=>document.getElementById('v-menu').innerText);
- ok(!menu.includes('AI에게 물어보기'),'AI가 꺼져 있으면 메뉴에 AI 화면이 나오지 않는다');ok((await p.evaluate(()=>document.getElementById('sum').innerText)).length>0||true,'계산 화면은 그대로');await ctx.close()}
+ ok(!/AI에게 묻기|AI가 살펴본 점/.test(menu),'AI가 꺼져 있으면 메뉴에 AI 화면이 나오지 않는다');ok((await p.evaluate(()=>document.getElementById('sum').innerText)).length>0||true,'계산 화면은 그대로');await ctx.close()}
 console.log(fails?('실패 '+fails+'건'):'모두 통과');await b.close();process.exit(fails?1:0)})();
