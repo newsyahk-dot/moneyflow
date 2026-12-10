@@ -43,6 +43,9 @@ for(const vp of [{w:390,h:800,n:'m'},{w:1000,h:900,n:'d'}]){
   ok(/1개는 뺐어요/.test(look),'뺀 개수를 알려 준다');
   ok(look.includes('서버를 거쳐'),'살펴보기 안내 글도 공개 주소용이다');await p.screenshot({path:OUT+'/'+vp.n+'-look.png'});
   await go('menu');ok(/AI에게 묻기/.test(await txt('#v-menu'))&&/AI가 살펴본 점/.test(await txt('#v-menu')),'AI가 켜져 있으면 메뉴에 AI 화면 두 개가 나온다');
+  // 달력 파일 (보안 정책 아래에서 내려받아지는지)
+  await go('cal');{const [dl]=await Promise.all([p.waitForEvent('download',{timeout:15000}).catch(()=>null),p.click('#btn-ics')]);ok(!!dl&&dl.suggestedFilename().endsWith('.ics'),'달력 파일을 내려받는다');
+    if(dl){const t=require('fs').readFileSync(await dl.path(),'utf8');ok(t.startsWith('BEGIN:VCALENDAR')&&t.includes(U.replace(/\/$/,'')+'/')||/^http:/.test(U),'달력 파일에 이 사이트 주소가 들어 있다(https일 때)')}}
   // 내 파일 넣기 (보안 정책 아래에서 엑셀이 읽히는지)
   await go('input');await p.setInputFiles('#f-sales',TOOL+'/r-sales.xlsx');await p.waitForTimeout(900);
   const st=await txt('#st-sales');console.log('     파일:',st.slice(0,120));ok(/상품|줄|개/.test(st)&&!/못/.test(st.slice(0,20)),'판매 파일을 읽는다');

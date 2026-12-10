@@ -40,6 +40,12 @@ test("화면 약속과 코드가 어긋나지 않는다", () => {
 test("안내 페이지가 서버가 실제로 하는 일과 맞는다", () => {
   const privacy = read("public/privacy.html"), worker = read("src/worker.js");
   assert.ok(privacy.includes("저장하지도 기록하지도 않아요"));
+  // 브라우저에 남기는 것: 안내에 적은 것(합계·예측 기록)만, 파일 줄(aoa)은 남기지 않는다
+  const app = read("public/app.js");
+  assert.ok(privacy.includes("상품별 합계만 이 브라우저에 남겨요") && privacy.includes("예측 기록") && privacy.includes("내 자료 모두 지우기"));
+  const keys = [...app.matchAll(/localStorage\.setItem\(([^,]+),/g)].map((m) => m[1]);
+  assert.deepEqual(keys.sort(), ['"moneyflow.v1"', "K_DATA", "K_TRACK"].sort(), "브라우저에 남기는 곳은 세 군데뿐");
+  assert.ok(!/setItem\([^)]*aoa/.test(app) && /agg:D\.agg,stockMap/.test(app), "파일 줄이 아니라 합계를 남긴다");
   assert.ok(!/console\.(log|info|debug)\(/.test(worker), "서버는 받은 내용을 기록하지 않는다(오류 종류만 console.error)");
   assert.ok(!/console\.error\([^)]*(text|body|pack|messages|content)/.test(worker));
   assert.ok(privacy.includes("그날 하루만") && worker.includes('prefix: "ip|"'), "주소 값은 하루만 둔다");

@@ -3,7 +3,7 @@ const TMP=require('os').tmpdir()+'/mf-walk.html',SHOTS=require('path').join(__di
 (async()=>{const b=await chromium.launch();
 let src=fs.readFileSync(__dirname+'/../../src/app.html','utf8').replace('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>',()=>'<script src="'+__dirname+'/../../public/vendor/xlsx.full.min.js"></script>').replace('loadExample();route(true);',()=>'window.__ev=s=>eval(s);loadExample();route(true);');
 fs.writeFileSync(TMP,'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}[hidden]{display:none!important}img{max-width:100%}</style></head><body>'+src+'</body></html>');
-const ids=['summary','flow','todo','pick','order','order-chart','stress','stress-cases','stress-try','growth','growth-table','growth-chart','ask','look','why','detail','detail-notes','menu'];
+const ids=['summary','flow','todo','pick','order','order-chart','cal','stress','stress-cases','stress-try','growth','growth-table','growth-chart','ask','look','why','detail','detail-notes','menu'];
 let bad=0;
 for(const [tag,w,scheme,shots] of [['m',390,'light',true],['d',1000,'light',false],['k',390,'dark',false]]){
  const ctx=await b.newContext({viewport:{width:w,height:800},deviceScaleFactor:shots?2:1,colorScheme:scheme});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&!/fonts|net::/.test(m.text()))errs.push(m.text())});

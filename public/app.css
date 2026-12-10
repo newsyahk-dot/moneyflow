@@ -292,6 +292,38 @@ h1.eye{font-family:var(--f);letter-spacing:-.01em;line-height:1.6}
 .rows.vals a .v{margin-left:auto;color:var(--sub);font-size:15px;font-weight:500;text-align:right;line-height:1.35}
 .pq{display:flex;flex-direction:column;gap:14px}
 .pq .in,.pq select{background:var(--soft)}
+/* 다시 온 사람: 결론 위에서 잔액만 묻는다 */
+.backcard{background:var(--warn);border-radius:var(--r-box);padding:18px 20px;display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
+.backcard>b{font-weight:700;font-size:17px;letter-spacing:-.02em}
+.backcard>span{font-size:15px;line-height:1.55;color:var(--s1)}
+.backcard a{color:var(--accink);font-weight:600}
+.backrow{display:flex;gap:8px;align-items:stretch;margin-top:4px}
+.backrow .in{flex:1;background:var(--card);min-width:0}
+.backrow .btn{flex:none;white-space:nowrap}
+.backline{background:var(--warn);border-radius:var(--r-box);padding:13px 16px;font-size:15px;line-height:1.55;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;margin:0 0 22px}
+.backline a{font-weight:600;color:var(--accink);text-decoration:none}
+/* 돈이 들어오고 나가는 날 */
+.cal details{background:none;padding:0;border-radius:0;border-top:1px solid var(--line)}
+.cal details:last-child{border-bottom:1px solid var(--line)}
+.cal summary{padding:15px 0;font-size:17px;font-weight:700;display:flex;align-items:baseline;gap:10px}
+.cal summary::-webkit-details-marker{display:none}
+.cal summary{list-style:none}
+.cal summary span::before{content:"›";display:inline-block;margin-right:8px;color:var(--s3);transition:transform .12s ease}
+.cal details[open] summary span::before{transform:rotate(90deg)}
+.cal summary small{margin-left:auto;font-size:14.5px;font-weight:500;color:var(--sub)}
+.ev{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:10px 0;font-size:15.5px;border-top:1px solid var(--line)}
+.ev .d{color:var(--sub);font-variant-numeric:tabular-nums}
+.ev .l small{display:block;color:var(--sub);font-size:13.5px;line-height:1.4}
+.ev .a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev.k-in .a{color:var(--good)}
+.ev.k-low{background:var(--warn);border-radius:10px;border-top:0;padding:10px 10px;margin:2px -10px}
+.ev.k-low .l{font-weight:700}
+.ev.k-low+.ev{border-top:0}
+.tracklist{display:flex;flex-direction:column}
+.tracklist div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--line);font-size:15px;align-items:baseline;color:var(--s1)}
+.tracklist .w{grid-column:1/-1;font-weight:600;color:var(--ink)}
+.tracklist b{font-variant-numeric:tabular-nums}
+.tracklist b.good{color:var(--good)}.tracklist b.caut{color:var(--loss)}
 /* 파일 화면의 AI 읽기 맡기기: 파일 상자 바로 아래에 늘 보이게 */
 .aicard{background:var(--warn);border-radius:var(--r-box);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
 .aicard>b{font-weight:700;font-size:16.5px;letter-spacing:-.02em}

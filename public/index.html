@@ -50,6 +50,27 @@
 </article>
 </div></section>
 
+<section class="view" id="v-cal" hidden><div class="narrow">
+<article class="sheet">
+  <div class="blk">
+    <h2>돈이 들어오고 나가는 날</h2>
+    <p class="lede">지금 계획대로일 때의 예상이에요.</p>
+    <div class="cal" id="cal-out"></div>
+    <div class="rowbtn" style="margin-top:8px"><button class="btn primary" id="btn-ics" type="button">내 달력에 넣기</button><span class="fine" id="st-ics"></span></div>
+    <p class="fine">달력 파일을 내려받아요. 통장이 가장 적은 날, 부가세 내는 날, 발주할 날, 2주 뒤 다시 확인하기가 들어가요. 일정 제목에 금액이 적혀요.</p>
+  </div>
+</article>
+</div></section>
+
+<section class="view" id="v-track" hidden><div class="narrow">
+<article class="sheet">
+  <div class="blk">
+    <h2>지난 예측은 맞았나요</h2>
+    <div id="track-out" class="blk" style="gap:14px"></div>
+  </div>
+</article>
+</div></section>
+
 <section class="view" id="v-menu" hidden><div class="narrow">
 <article class="sheet">
   <div class="blk">
@@ -61,7 +82,7 @@
   <div class="blk"><h3>더 궁금한 것</h3><nav class="rows" id="menu-pick" aria-label="골라 보는 화면"></nav></div>
   <div class="blk"><h3>계산 근거</h3><nav class="rows" id="menu-more" aria-label="계산 근거 화면"></nav></div>
   <div class="blk"><h3>자료 넣기</h3><nav class="rows" id="menu-in" aria-label="자료 넣는 화면"></nav>
-    <div class="rowbtn" style="margin-top:6px"><button class="btn" id="btn-example" type="button">예시 가게로 돌아가기</button><button class="btn" id="btn-reset" type="button">적은 값 모두 지우기</button></div></div>
+    <div class="rowbtn" style="margin-top:6px"><button class="btn" id="btn-example" type="button">예시 가게로 돌아가기</button><button class="btn" id="btn-mine" type="button" data-mine hidden>내 가게로 돌아가기</button><button class="btn" id="btn-reset" type="button">내 자료 모두 지우기</button></div></div>
 </article>
 </div></section>
 
@@ -170,7 +191,7 @@
       <div class="dz" id="dz-stock"><b>재고 현황 파일</b><span>없어도 돼요. 없으면 한 달 치 재고가 있다고 봐요.</span><em id="st-stock"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-stock" accept=".xlsx,.xls,.csv,.txt" aria-label="재고 현황 파일 고르기"></div>
       <div class="dz" id="dz-ad"><b>광고비 파일</b><span>광고 보고서 엑셀이나 CSV예요. 없어도 돼요.</span><em id="st-ad"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-ad" accept=".xlsx,.xls,.csv,.txt" aria-label="광고비 파일 고르기"></div>
     </div></details>
-    <p class="hint">파일은 이 브라우저 안에서만 읽어요. 구매자 이름·연락처·주소 칸은 읽지 않아요.</p>
+    <p class="hint">파일은 이 브라우저 안에서만 읽어요. 구매자 이름·연락처·주소 칸은 읽지 않아요. 다음에 다시 넣지 않도록 상품별 합계만 이 브라우저에 남겨 둬요.</p>
   </div>
 
   <div class="qa" data-part="money">
