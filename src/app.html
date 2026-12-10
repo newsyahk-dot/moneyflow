@@ -516,13 +516,15 @@ details.more[open] summary{color:var(--ink)}
       <div class="map" id="map-sales"></div>
       <div class="map" id="map-stock"></div>
       <div class="map" id="map-ad"></div>
+      <div class="map" id="map-pay"></div>
     </details>
     </div>
-    <details class="more" id="morefiles"><summary>재고·광고비 파일도 있어요</summary><div class="morein">
+    <details class="more" id="morefiles"><summary>재고·광고비·정산 파일도 있어요</summary><div class="morein">
       <div class="dz" id="dz-stock"><b>재고 현황 파일</b><span>없어도 돼요. 없으면 한 달 치 재고가 있다고 봐요.</span><em id="st-stock"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-stock" accept=".xlsx,.xls,.csv,.txt" aria-label="재고 현황 파일 고르기"></div>
       <div class="dz" id="dz-ad"><b>광고비 파일</b><span>광고 보고서 엑셀이나 CSV예요. 없어도 돼요.</span><em id="st-ad"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-ad" accept=".xlsx,.xls,.csv,.txt" aria-label="광고비 파일 고르기"></div>
+      <div class="dz" id="dz-pay"><b>정산 현황 파일</b><span>판매자센터 정산 메뉴에서 내려받은 엑셀이에요. 있으면 쿠팡이 알려 준 지급 예정 금액을 그대로 써요. 없어도 돼요.</span><em id="st-pay"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-pay" accept=".xlsx,.xls,.csv,.txt" aria-label="정산 현황 파일 고르기"></div>
     </div></details>
-    <p class="hint">파일은 이 브라우저 안에서만 읽어요. 구매자 이름·연락처·주소 칸은 읽지 않아요. 다음에 다시 넣지 않도록 상품별 합계만 이 브라우저에 남겨 둬요.</p>
+    <p class="hint">파일은 이 브라우저 안에서만 읽어요. 구매자 이름·연락처·주소 칸은 읽지 않아요. 다음에 다시 넣지 않도록 상품별 합계와 정산 예정 금액만 이 브라우저에 남겨 둬요.</p>
   </div>
 
   <div class="qa" data-part="money">
@@ -692,11 +694,11 @@ function simOne(p,settleKey,fixed,o){
   const st=SETTLE[settleKey];
   const inflow=new Float64Array(HH+130),cash=new Float64Array(HH),stockOut=new Float64Array(HH),inn=new Float64Array(HH),gr=new Float64Array(HH);
   const buys=[];
-  let bal=0,stock=p.stock,onOrder=[],acc=0,vatAcc=0,vatDue=0,vatPre=0,vatLast=0,so=0;const tax=new Float64Array(HH);
+  let bal=0,stock=p.stock,onOrder=[],acc=0,vatAcc=0,vatDue=0,vatPre=0,vatLast=0,so=0,skip=0;const tax=new Float64Array(HH);
   const past=p.units/30,demand=past*sm,g=o.g||0;
   const stor=p.stor||0,sref=p.sref||1,r=p.r||0;
   {const g=past*p.price*(1-r),net=g-(g*p.fee/100+past*(p.logi+r*p.retc)+past*p.price*p.ad/100+stor/30)*1.1;
-   for(let t=-60;t<0;t++)(SETTLE[o.seed]||st).parts.forEach(([sh,spec])=>{const at=payDay(t,spec)+delay;if(at>=0&&at<inflow.length)inflow[at]+=net*sh})}
+   for(let t=-60;t<0;t++)(SETTLE[o.seed]||st).parts.forEach(([sh,spec])=>{const due=payDay(t,spec),at=due+delay;if(PAY&&due>=0&&due<=PAY.cover){skip+=net*sh;return}if(at>=0&&at<inflow.length)inflow[at]+=net*sh})}
   /* 부가세(일반과세자). 반기마다 모아 1월 25일·7월 25일에 내고, 4월 25일·10월 25일에는 지난 반기 세액의 절반을 미리 낸다(예정고지).
      오늘 이전에 이번 반기에 이미 쌓인 세액과 이미 미리 낸 돈은, 지금 판매 속도가 이어져 왔고 판 만큼 물건을 사 왔다고 보고 채운다. */
   {const gp=past*(1-r)*p.price,vd=gp/11-(gp*p.fee/100+past*(p.logi+r*p.retc)+past*p.price*p.ad/100+stor/30)*.1-past*(1-r)*p.cost/11;
@@ -727,16 +729,19 @@ function simOne(p,settleKey,fixed,o){
      if(dd===30&&(mm===5||mm===11)){vatDue+=Math.max(vatAcc-vatPre,0);vatLast=Math.max(vatAcc,0);vatAcc=0;vatPre=0}}
     gr[t]=gross;inn[t]=inflow[t];bal+=inflow[t]-out;cash[t]=bal;
   }
-  return {cash,stockOut,inn,buys,so,gr,tax,acc:acc-fixed*Math.round(HH/30.4)};
+  return {cash,stockOut,inn,buys,so,gr,tax,skip,acc:acc-fixed*Math.round(HH/30.4)};
 }
 function unit(p,lg,fp,rc){const L=lg==null?p.logi:lg,F=fp==null?p.fee:fp,r=p.r||0,rev=p.price*(1-r)/1.1,fee=p.price*(1-r)*F/100,ret=r*(rc==null?(p.retc||0):rc),ad=p.price*p.ad/100,cost=(1-r)*p.cost/1.1,stor=p.units>0?(p.stor||0)/p.units:0;const profit=rev-fee-L-ret-stor-ad-cost;return {rev,fee,logi:L,ret,stor,ad,cost,profit,month:profit*p.units}}
 function breakEven(p){const r=p.r||0,k=(1-r)/1.1-(1-r)*(p.feeLast==null?p.fee:p.feeLast)/100-p.ad/100;if(k<=.02)return null;return Math.ceil(((p.last==null?p.logi:p.last)+r*(p.retLast==null?(p.retc||0):p.retLast)+(p.units>0?(p.stor||0)/p.units:0)+(1-r)*p.cost/1.1)/k/100)*100}
 /* 쿠팡 판매자 서비스 이용료(월, 부가세 포함). 직전 30일 판매가 SVC_MIN 이상인 달의 1일에 나간다고 본다. recalc 가 정한다. */
 let SVC=0;const SVC_MIN=1e6,SVC_DEFAULT=55000;
+/* 정산 현황 파일에서 읽은 지급 예정 {list:[[며칠 뒤, 금액]], cover: 이 날까지는 파일 금액을 쓴다, total}. 없으면 null. recalc 가 정한다. */
+let PAY=null;
 function run(ps,settle,start,fixed,o){
   const HH=(o&&o.H)||H;
-  const cash=new Float64Array(HH).fill(start),stockOut=new Float64Array(HH),inn=new Float64Array(HH),gross=new Float64Array(HH),tax=new Float64Array(HH);let acc=0;const buys=[],so={};
-  ps.forEach((p,i)=>{const R=simOne(p,settle,i===0?fixed:0,o);for(let t=0;t<HH;t++){cash[t]+=R.cash[t];stockOut[t]+=R.stockOut[t];inn[t]+=R.inn[t];gross[t]+=R.gr[t];tax[t]+=R.tax[t]}acc+=R.acc;so[p.name]=R.so;R.buys.forEach(t=>buys.push([t,p.name]))});
+  const cash=new Float64Array(HH).fill(start),stockOut=new Float64Array(HH),inn=new Float64Array(HH),gross=new Float64Array(HH),tax=new Float64Array(HH),payIn=new Float64Array(HH);let acc=0,paySkip=0;const buys=[],so={};
+  ps.forEach((p,i)=>{const R=simOne(p,settle,i===0?fixed:0,o);for(let t=0;t<HH;t++){cash[t]+=R.cash[t];stockOut[t]+=R.stockOut[t];inn[t]+=R.inn[t];gross[t]+=R.gr[t];tax[t]+=R.tax[t]}acc+=R.acc;paySkip+=R.skip;so[p.name]=R.so;R.buys.forEach(t=>buys.push([t,p.name]))});
+  if(PAY){const dl=(o&&o.delay)||0;PAY.list.forEach(([t,a])=>{const at=t+dl;if(at<HH){payIn[at]+=a;inn[at]+=a;for(let u=at;u<HH;u++)cash[u]+=a}})}
   let svcPaid=0;const svcs=[];
   if(SVC>0){const pastDay=ps.reduce((x,p)=>x+p.units/30*p.price,0);let cum=0;
     for(let t=0;t<HH;t++){if(dayOf(t).getDate()===1){let m=0;for(let k=1;k<=30;k++){const d=t-k;m+=d>=0?gross[d]:pastDay}if(m>=SVC_MIN){cum+=SVC;acc-=SVC/1.1;svcs.push(t)}}cash[t]-=cum}
@@ -745,7 +750,7 @@ function run(ps,settle,start,fixed,o){
   for(let t=0;t<HH;t++){if(cash[t]<cash[mi])mi=t;if(cash[t]<0){below++;area-=cash[t];if(first<0)first=t;last=t}}
   const rec=last>=0&&last+1<HH?last+1:-1;
   const taxes=[];for(let t=0;t<HH;t++)if(tax[t]>0)taxes.push([t,tax[t]]);
-  return {cash,stockOut,inn,acc,mi,min:cash[mi],below,first,last,area,rec,buys,so,svcPaid,svcs,taxes,end:cash[HH-1]};
+  return {cash,stockOut,inn,acc,mi,min:cash[mi],below,first,last,area,rec,buys,so,svcPaid,svcs,taxes,payIn,paySkip,end:cash[HH-1]};
 }
 
 /* ── 파일 읽기 ── */
@@ -764,7 +769,8 @@ const ROLES={
 };
 const SROLES={name:{n:"상품 이름",req:1,k:ROLES.name.k},stock:{n:"지금 재고",req:1,k:["판매가능재고","가용재고","재고수량","현재재고","재고"]}};
 const AROLES={cost:{n:"광고비",req:1,k:["광고비","집행금액","소진금액","광고비용","비용"]},name:{n:"상품 이름",k:["광고집행상품명","광고상품명"].concat(ROLES.name.k)},date:{n:"날짜",k:ROLES.date.k.concat(["기간"])}};
-const KINDS={sales:["판매·정산",ROLES],stock:["재고",SROLES],ad:["광고비",AROLES]};
+const PROLES={amt:{n:"지급 예정 금액",req:1,k:["최종지급액","지급예정금액","지급예정액","정산예정금액","정산예정액","실지급액","지급금액","지급액","정산금액","정산액","입금예정액","입금액"]},date:{n:"지급 예정일",req:1,k:["지급예정일","정산예정일","입금예정일","지급일","정산일","입금일"]},status:{n:"지급 상태",k:["지급상태","정산상태","지급여부","상태"]}};
+const KINDS={sales:["판매·정산",ROLES],stock:["재고",SROLES],ad:["광고비",AROLES],pay:["정산 현황",PROLES]};
 const flat=s=>String(s==null?"":s).replace(/[\s_()\[\]\/·.]/g,"").toLowerCase();
 function findHeader(aoa,roles){
   let best=0,score=-1;const keys=Object.values(roles).flatMap(r=>r.k);
@@ -813,6 +819,14 @@ function aggAd(F){
     if(m.date>=0){const d=toDate(r[m.date]);if(d){if(!dmin||d<dmin)dmin=d;if(!dmax||d>dmax)dmax=d}}});
   return {by,total,rows:n,days:dmin&&dmax?Math.round((dmax-dmin)/864e5)+1:0,dmin,dmax,named:m.name>=0};
 }
+/* 정산 현황 파일: 날짜마다 지급 예정 금액. 이미 지급됐다고 적힌 줄과 합계 줄은 뺀다. 날짜는 글자로 남긴다(다음에 왔을 때도 쓰려고). */
+function aggPay(F){
+  const m=F.map,by={};let rows=0,done=0;if(!(m.amt>=0&&m.date>=0))return {items:[],rows:0,done:0};
+  F.aoa.slice(F.hdr+1).forEach(r=>{if(isSumRow(r))return;const d=toDate(r[m.date]),a=num(r[m.amt]);if(!d||!(a>0))return;rows++;
+    if(m.status>=0&&/완료/.test(String(r[m.status]==null?"":r[m.status]))){done++;return}
+    const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");by[k]=(by[k]||0)+a});
+  return {items:Object.keys(by).sort().map(k=>[k,by[k]]),rows,done};
+}
 function aggStock(F){const m=F.map,o={};F.aoa.slice(F.hdr+1).forEach(r=>{const name=String(r[m.name]==null?"":r[m.name]).trim();if(!name)return;o[name]=(o[name]||0)+num(r[m.stock])});return o}
 
 /* ── 예시 가게 ── */
@@ -841,13 +855,13 @@ const mdIso=v=>{const m=String(v).match(/(\d+)-(\d+)-(\d+)/);return m?(+m[2])+"�
 const hasKept=()=>{try{return !!localStorage.getItem(K_DATA)}catch(e){return false}};
 function keepData(){
   if(D.example||!(D.sales||D.kept)||!D.agg||!D.agg.list.length)return;
-  try{localStorage.setItem(K_DATA,JSON.stringify({at:D.sales||!D.keptAt?today():D.keptAt,salesName:D.salesName||"",stockName:D.stockMap?D.stockName||"":"",adName:D.adAgg?D.adName||"":"",agg:D.agg,stockMap:D.stockMap||null,adAgg:D.adAgg||null}))}catch(e){}
+  try{localStorage.setItem(K_DATA,JSON.stringify({at:D.sales||!D.keptAt?today():D.keptAt,salesName:D.salesName||"",stockName:D.stockMap?D.stockName||"":"",adName:D.adAgg?D.adName||"":"",agg:D.agg,stockMap:D.stockMap||null,adAgg:D.adAgg||null,pay:D.payAgg&&D.payAgg.items.length?D.payAgg:null}))}catch(e){}
 }
 function loadKept(){
   try{const k=JSON.parse(localStorage.getItem(K_DATA)||"null");if(!k||!k.agg||!Array.isArray(k.agg.list)||!k.agg.list.length||!k.agg.has)return false;
     const dt=v=>{const d=v?new Date(v):null;return d&&!isNaN(d)?d:null};k.agg.dmin=dt(k.agg.dmin);k.agg.dmax=dt(k.agg.dmax);if(!Array.isArray(k.agg.months))k.agg.months=[];
     if(k.adAgg){k.adAgg.dmin=dt(k.adAgg.dmin);k.adAgg.dmax=dt(k.adAgg.dmax);if(!k.adAgg.by)k.adAgg=null}
-    D={example:false,kept:true,keptAt:String(k.at||today()),sales:null,stock:null,ad:null,agg:k.agg,stockMap:k.stockMap||null,adAgg:k.adAgg||null,salesName:String(k.salesName||"지난번 파일"),stockName:String(k.stockName||""),adName:String(k.adName||"")};
+    D={example:false,kept:true,keptAt:String(k.at||today()),sales:null,stock:null,ad:null,agg:k.agg,stockMap:k.stockMap||null,adAgg:k.adAgg||null,payAgg:k.pay&&Array.isArray(k.pay.items)?k.pay:null,salesName:String(k.salesName||"지난번 파일"),stockName:String(k.stockName||""),adName:String(k.adName||"")};
     recalc(true);return true}catch(e){return false}
 }
 /* 예측 기록: 통장 잔액을 오늘 적은 날에만, 그날 계산한 앞으로의 통장을 남긴다. 다음에 왔을 때 실제 잔액과 견준다. */
@@ -869,7 +883,7 @@ function loadExample(){const ex=exampleFiles();D={example:true};setFile("sales",
 /* ── 계산 ── */
 let R=null;
 function build(){
-  const c=cur();D.agg=D.sales?aggSales(D.sales):D.kept?D.agg:null;D.stockMap=D.stock?aggStock(D.stock):D.kept?D.stockMap:null;D.adAgg=D.ad?aggAd(D.ad):D.kept?D.adAgg:null;
+  const c=cur();D.agg=D.sales?aggSales(D.sales):D.kept?D.agg:null;D.stockMap=D.stock?aggStock(D.stock):D.kept?D.stockMap:null;D.adAgg=D.ad?aggAd(D.ad):D.kept?D.adAgg:null;D.payAgg=D.pay?aggPay(D.pay):D.kept?D.payAgg||null:null;
   if(!D.agg||!D.agg.list.length)return null;
   const A=D.agg,days=A.days||num(c.days)||90,top=A.list.slice(0,10),restAmt=A.list.slice(10).reduce((a,o)=>a+o.amt,0),totAmt=A.list.reduce((a,o)=>a+o.amt,0);
   const AD=D.adAgg&&D.adAgg.total>0?D.adAgg:null,adDays=AD?(AD.days||days):0,topAmt=top.reduce((a,o)=>a+o.amt,0),adHit=AD?top.filter(o=>AD.by[o.name]>0).length:0,adUn=AD?AD.total-top.reduce((a,o)=>a+(AD.by[o.name]||0),0):0;
@@ -901,6 +915,8 @@ function build(){
 }
 function recalc(first){
   const B=build();const c=cur();
+  PAY=null;if(!D.example&&D.payAgg&&D.payAgg.items.length){const list=D.payAgg.items.map(([d,a])=>[dayDiff(today(),d),a]).filter(x=>x[0]>=0&&x[0]<H);
+    if(list.length)PAY={list,cover:Math.max(...list.map(x=>x[0]))+3,total:list.reduce((a,x)=>a+x[1],0)}}
   if(!B){R=null;render(first);return}
   const ps=B.rows.filter(r=>r.ok),start=num(c.cash),fixed=num(c.fixed),settle=SETTLE[c.settle]?c.settle:"cp_month";
   if(!ps.length){R={B,empty:true};render(first);return}
@@ -920,6 +936,7 @@ function recalc(first){
   const all=acts.length?run(allPs,faster||settle,start,fixed,{seed:settle}):null;
   const fast=run(ps,"cp_fast",start,fixed+99000,{seed:settle});
   R={B,ps,now,acts,all,fast,losers,big,settle,start,fixed};
+  R.pay=PAY?{n:PAY.list.length,total:PAY.total,last:PAY.cover-3,est:now.paySkip}:null;
   R.promo=ps.some(p=>p.promo);R.promoInc=ps.reduce((a,p)=>a+(p.promo?p.units*((p.logi2-p.logi)+p.r*(p.retc2-p.retc)+p.price*(1-p.r)*(p.fee2-p.fee)/100):0),0);
   R.ret=ps.reduce((a,p)=>a+p.units*p.r,0);R.retCost=ps.reduce((a,p)=>a+p.units*p.r*p.retc,0);R.retRate=R.ret/Math.max(ps.reduce((a,p)=>a+p.units,0),1);
   R.logiUp=ps.some(p=>p.promo&&Math.abs(p.logi2-p.logi)>.5);R.feeUp=ps.some(p=>p.promo&&Math.abs(p.fee2-p.fee)>.001);R.stor=ps.reduce((a,p)=>a+(p.stor||0),0);
@@ -1118,6 +1135,7 @@ function renderDetail(){
   const B=R.B,as=[];
   as.push("판매는 파일에 있는 "+B.days+"일 동안의 평균만큼 앞으로도 팔린다고 봤어요. 예측이 아니라 가정이에요.");
   as.push("판매가는 부가세 포함, 파일의 수수료·배송비·광고비는 부가세 제외 금액으로 봤어요.");
+  if(R.pay)as.push("정산 현황 파일에 있는 지급 예정 "+R.pay.n+"건("+man(R.pay.total)+", "+md(R.pay.last)+"까지)은 파일 금액 그대로 넣었어요. 같은 기간을 판매 파일로 어림하면 "+man(R.pay.est)+"쯤이에요. 그 뒤의 정산은 판매 속도로 어림했어요.");
   if(!B.has.fee)as.push("파일에 수수료 칸이 없어서 고른 카테고리의 쿠팡 수수료율로 계산했어요.");
   if(!B.has.logi)as.push("파일에 입출고·배송비 칸이 없어서 고른 크기의 쿠팡 요금표 금액(할인 적용)을 썼어요.");
   if(R.logiUp)as.push("쿠팡 입출고·배송비 할인이 "+md(B.pe-1)+"에 끝나고 다음 날부터 "+(B.pmode==="pct"?"지금보다 "+num(cur().promoPct)+"% 오른다고":"정가가 된다고")+" 봤어요. 종료일과 정가는 쿠팡 공식 공지가 아니라 다른 자료에서 확인한 값이에요.");
@@ -1162,14 +1180,20 @@ function fileStatus(){
     $("st-ad").textContent=!(G&&G.total>0)?"광고비 칸을 찾지 못했어요. 아래에서 골라 주세요.":D.adName+" · "+(F?"한 달에 "+man(F.month)+"쯤("+F.days+"일치)"+(F.named?", 상품 "+F.n+"개 중 "+F.hit+"개가 판매 파일과 이름이 같아요":", 상품 이름 칸이 없어서 매출 비율로 나눠요"):cm(G.rows)+"줄 읽음")}
   else if(D.kept&&D.adAgg){$("st-ad").className="ok";$("st-ad").textContent="지난번에 넣은 광고비 파일로 계산하고 있어요."}
   else{$("st-ad").className="";$("st-ad").textContent=""}
-  HAS.check=!D.example&&["sales","stock","ad"].some(k=>D[k]);
-  $("check-wrap").hidden=!HAS.check;if(!D.example&&(D.stock||D.ad))$("morefiles").open=true;
+  {const P=D.payAgg,pm=D.pay?D.pay.map:null,st=$("st-pay"),far=R&&R.pay&&R.pay.est>0&&(R.pay.total>R.pay.est*2.5||R.pay.total<R.pay.est/2.5);
+   if(D.pay||(D.kept&&P&&P.items.length)){
+     if(pm&&!(pm.amt>=0&&pm.date>=0)){st.className="bad";st.textContent="지급 예정일과 금액 칸을 찾지 못했어요. 위의 ‘칸을 직접 고르기’에서 골라 주세요."}
+     else if(!PAY){st.className="bad";st.textContent=(D.pay?D.payName+" · ":"")+"앞으로 들어올 정산을 찾지 못했어요."+(P&&P.rows?" 읽은 "+P.rows+"줄이 모두 지난 날짜이거나 지급 완료예요.":"")}
+     else{st.className=far?"bad":"ok";st.textContent=(D.pay?D.payName:"지난번에 넣은 정산 파일")+" · 앞으로 들어올 정산 "+PAY.list.length+"건, 합계 "+man(PAY.total)+" ("+md(PAY.cover-3)+"까지)"+(far?". 판매 파일로 어림한 "+man(R.pay.est)+"과 많이 달라요. 금액 칸이 맞는지 봐 주세요.":"")}}
+   else{st.className="";st.textContent=""}}
+  HAS.check=!D.example&&["sales","stock","ad","pay"].some(k=>D[k]);
+  $("check-wrap").hidden=!HAS.check;if(!D.example&&(D.stock||D.ad||D.pay||(D.kept&&D.payAgg)))$("morefiles").open=true;
 }
 function mapUI(){
-  $("mapbox").hidden=!(D.sales||D.stock||D.ad);if($("mapbox").hidden)return;
+  $("mapbox").hidden=!(D.sales||D.stock||D.ad||D.pay);if($("mapbox").hidden)return;
   const mk=(kind,roles,box)=>{const F=D[kind];if(!F){$(box).innerHTML="";return}
-    $(box).innerHTML=Object.keys(roles).map(r=>'<label for="m-'+kind+'-'+r+'">'+(kind==="stock"?"재고 파일 · ":kind==="ad"?"광고비 파일 · ":"")+roles[r].n+(roles[r].req?"":' <small style="display:inline">없어도 돼요</small>')+'<select id="m-'+kind+'-'+r+'" data-kind="'+kind+'" data-role="'+r+'"><option value="-1">없음</option>'+F.headers.map((hh,i)=>hh?'<option value="'+i+'"'+(F.map[r]===i?" selected":"")+'>'+esc(hh)+'</option>':"").join("")+'</select></label>').join("")};
-  mk("sales",ROLES,"map-sales");mk("stock",SROLES,"map-stock");mk("ad",AROLES,"map-ad");
+    $(box).innerHTML=Object.keys(roles).map(r=>'<label for="m-'+kind+'-'+r+'">'+(kind==="stock"?"재고 파일 · ":kind==="ad"?"광고비 파일 · ":kind==="pay"?"정산 파일 · ":"")+roles[r].n+(roles[r].req?"":' <small style="display:inline">없어도 돼요</small>')+'<select id="m-'+kind+'-'+r+'" data-kind="'+kind+'" data-role="'+r+'"><option value="-1">없음</option>'+F.headers.map((hh,i)=>hh?'<option value="'+i+'"'+(F.map[r]===i?" selected":"")+'>'+esc(hh)+'</option>':"").join("")+'</select></label>').join("")};
+  mk("sales",ROLES,"map-sales");mk("stock",SROLES,"map-stock");mk("ad",AROLES,"map-ad");mk("pay",PROLES,"map-pay");
   const noDate=D.agg&&!D.agg.has.date;$("days-wrap").hidden=!noDate;
 }
 function inputUI(){
@@ -1233,9 +1257,11 @@ const WD=["일","월","화","수","목","금","토"];
 function calEvents(){
   const r=R.now,ev=[],add=(t,k,label,amt,sub)=>ev.push({t,k,label,amt,sub:sub||""});
   /* 정산: 날마다 조금씩 들어오는 방식이면 한 주씩 묶어 보여 준다 */
-  const inDays=[];for(let t=0;t<H;t++)if(r.inn[t]>=5000)inDays.push(t);
-  if(inDays.length>40){const wk={};inDays.forEach(t=>{const d=dayOf(t),w=t-((d.getDay()+6)%7);(wk[w]=wk[w]||{t,a:0}).a+=r.inn[t]});Object.values(wk).forEach(o=>add(o.t,"in","쿠팡 정산(이 주 합계)",o.a))}
-  else inDays.forEach(t=>add(t,"in","쿠팡 정산",r.inn[t]));
+  const pin=r.payIn||[],est=t=>r.inn[t]-(pin[t]||0),tag=R.pay?"(어림)":"";
+  for(let t=0;t<H;t++)if(pin[t]>0)add(t,"in","쿠팡 정산(정산 파일 금액)",pin[t]);
+  const inDays=[];for(let t=0;t<H;t++)if(est(t)>=5000)inDays.push(t);
+  if(inDays.length>40){const wk={};inDays.forEach(t=>{const d=dayOf(t),w=t-((d.getDay()+6)%7);(wk[w]=wk[w]||{t,a:0}).a+=est(t)});Object.values(wk).forEach(o=>add(o.t,"in","쿠팡 정산(이 주 합계"+(R.pay?", 어림":"")+")",o.a))}
+  else inDays.forEach(t=>add(t,"in","쿠팡 정산"+tag,est(t)));
   const by={};r.buys.forEach(([t,n])=>{(by[t]=by[t]||[]).push(n)});
   for(let t=0;t<H;t++){const d=dayOf(t);
     if(r.stockOut[t]>0)add(t,"out",by[t]?"물건값(주문할 때 절반)":"물건값(받을 때 나머지)",-r.stockOut[t],by[t]?by[t].join(", "):"");
@@ -1679,6 +1705,7 @@ function aiFacts(){
     파일에_있던_비용_칸:{판매_수수료:!!A.has.fee,입출고_배송비:!!A.has.logi,광고비:!!A.has.ad,보관료:!!A.has.stor,반품:!!A.has.ret},
     상품별_매출_비중:B.rows.map(r=>clip(r.name,60)+": "+pct(r.units*r.price/Math.max(B.rows.reduce((a,x)=>a+x.units*x.price,0),1)*100)),
     상품별_광고비_매출_대비:B.rows.map(r=>clip(r.name,60)+": "+pct(r.ad)),
+    정산_현황_파일:R.pay?{지급_예정_건수:R.pay.n,합계:wman(R.pay.total),마지막_지급_예정일:iso(dayOf(R.pay.last)),판매_파일로_어림한_같은_기간:wman(R.pay.est)}:"올리지 않음",
     재고_파일:D.stock||D.stockMap?{상품_수:Object.keys(D.stockMap||{}).length,판매_파일과_이름이_같은_상품_수:B.rows.filter(r=>r.stockFile!=null).length}:"올리지 않음",
     광고비_파일:B.adFile?{며칠치:B.adFile.days,한_달_광고비:wman(B.adFile.month),이름이_같은_상품_수:B.adFile.hit}:"올리지 않음",
     물건값을_안_적어서_계산에서_뺀_상품:B.rows.filter(r=>!r.ok).map(r=>clip(r.name,60)),
@@ -1734,7 +1761,7 @@ async function take(kind,file){
     setFile(kind,aoa,file.name);if(kind==="sales")D.keptAt=today();recalc(true);
   }catch(e){st.className="bad";st.textContent=e.message==="lib"?"엑셀을 읽는 도구를 불러오지 못했어요. 새로 고친 뒤 다시 해 주세요.":"이 파일은 읽지 못했어요. 엑셀(.xlsx)이나 CSV로 다시 내려받아 주세요."}
 }
-["sales","stock","ad"].forEach(kind=>{
+["sales","stock","ad","pay"].forEach(kind=>{
   const dz=$("dz-"+kind),inp=$("f-"+kind);
   inp.addEventListener("change",()=>{if(inp.files[0])take(kind,inp.files[0]);inp.value=""});
   ["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("over")}));

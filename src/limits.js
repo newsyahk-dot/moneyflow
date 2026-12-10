@@ -1,6 +1,6 @@
 // 상한과 버전 표시. 서버(worker.js)와 테스트가 같이 쓴다.
 // (worker.js 에서 값(글자·객체)을 내보내면 Cloudflare 실행 환경이 시작을 거절한다 — 함수와 클래스만 내보낼 수 있다. 그래서 따로 둔다)
-export const VERSION = "2026-12-10.5"; // 배포가 반영됐는지 GET /api/ai 로 확인하는 표시
+export const VERSION = "2026-12-10.6"; // 배포가 반영됐는지 GET /api/ai 로 확인하는 표시
 
 // 상한. 하루 횟수·비용 세 가지는 wrangler.jsonc 의 vars 가 우선하고, 거기에 없을 때 아래 값이 쓰여요.
 export const LIMITS = {
