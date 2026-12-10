@@ -47,7 +47,7 @@ for(const vp of [{w:390,h:800,n:'m'},{w:1000,h:900,n:'d'}]){
   await go('input');await p.setInputFiles('#f-sales',TOOL+'/r-sales.xlsx');await p.waitForTimeout(900);
   const st=await txt('#st-sales');console.log('     파일:',st.slice(0,120));ok(/상품|줄|개/.test(st)&&!/못/.test(st.slice(0,20)),'판매 파일을 읽는다');
   await go('input');const hasAi=await p.evaluate(()=>{const r=document.getElementById('aimap-row');return r&&!r.hidden});
-  if(hasAi){await p.evaluate(()=>{const d=document.getElementById('mapbox');if(d)d.open=true});await p.click('#btn-aimap');await p.waitForFunction(()=>!document.getElementById('ai-read').hidden,{timeout:20000});
+  if(hasAi){await p.click('#btn-aimap');await p.waitForFunction(()=>!document.getElementById('ai-read').hidden,{timeout:20000});
     const rd=await txt('#ai-read');console.log('     읽기 맡기기:',rd.slice(0,140));ok(rd.includes('알아보지 못했어요'),'AI가 못 알아본 파일은 그대로 둔다');
     const body=(await seen()).pop();const sent=JSON.stringify(body.messages);ok(!/김민수|이서연|박지훈|010-/.test(sent),'보낸 내용에 구매자 이름·전화가 없다');ok(body.system[0].text.includes('칸 정보')&&!('tools' in body),'읽기 규칙 글로, 도구 없이 갔다')}
   else console.log('     (읽기 맡기기 버튼이 이 화면에 없어서 건너뜀)');

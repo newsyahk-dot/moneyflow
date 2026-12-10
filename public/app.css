@@ -292,7 +292,13 @@ h1.eye{font-family:var(--f);letter-spacing:-.01em;line-height:1.6}
 .rows.vals a .v{margin-left:auto;color:var(--sub);font-size:15px;font-weight:500;text-align:right;line-height:1.35}
 .pq{display:flex;flex-direction:column;gap:14px}
 .pq .in,.pq select{background:var(--soft)}
-#mapbox .btn{background:var(--card)}
+/* 파일 화면의 AI 읽기 맡기기: 파일 상자 바로 아래에 늘 보이게 */
+.aicard{background:var(--warn);border-radius:var(--r-box);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.aicard>b{font-weight:700;font-size:16.5px;letter-spacing:-.02em}
+.aicard>span{font-size:15px;line-height:1.55;color:var(--s1)}
+.aicard .rowbtn{margin-top:2px}
+.aicard details{background:none;padding:0;border-radius:0;font-size:14px}
+.aicard details summary{color:var(--sub);font-weight:600}
 body.all [data-part="costs"],body.all [data-part="tune"]{display:none}
 details.more{background:none;padding:0;border-top:1px solid var(--line);border-radius:0}
 details.more summary{padding:14px 0;color:var(--sub)}

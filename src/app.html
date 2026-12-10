@@ -297,7 +297,13 @@ h1.eye{font-family:var(--f);letter-spacing:-.01em;line-height:1.6}
 .rows.vals a .v{margin-left:auto;color:var(--sub);font-size:15px;font-weight:500;text-align:right;line-height:1.35}
 .pq{display:flex;flex-direction:column;gap:14px}
 .pq .in,.pq select{background:var(--soft)}
-#mapbox .btn{background:var(--card)}
+/* 파일 화면의 AI 읽기 맡기기: 파일 상자 바로 아래에 늘 보이게 */
+.aicard{background:var(--warn);border-radius:var(--r-box);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.aicard>b{font-weight:700;font-size:16.5px;letter-spacing:-.02em}
+.aicard>span{font-size:15px;line-height:1.55;color:var(--s1)}
+.aicard .rowbtn{margin-top:2px}
+.aicard details{background:none;padding:0;border-radius:0;font-size:14px}
+.aicard details summary{color:var(--sub);font-weight:600}
 body.all [data-part="costs"],body.all [data-part="tune"]{display:none}
 details.more{background:none;padding:0;border-top:1px solid var(--line);border-radius:0}
 details.more summary{padding:14px 0;color:var(--sub)}
@@ -444,15 +450,20 @@ details.more[open] summary{color:var(--ink)}
     <div class="dz" id="dz-sales"><b>판매·정산 파일</b><span>판매자센터에서 내려받은 엑셀이나 CSV 그대로요. 최근 3개월이면 좋아요.</span><em id="st-sales"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-sales" accept=".xlsx,.xls,.csv,.txt" aria-label="판매·정산 파일 고르기"></div>
     <label id="days-wrap" hidden for="in-days">이 파일은 며칠 동안 판 기록인가요?<div class="in" style="max-width:12em"><input id="in-days" inputmode="numeric"><span>일</span></div><small>파일에 날짜 칸이 없어서 여쭤봐요.</small></label>
     <div class="stack" id="check-wrap" hidden>
-    <details id="mapbox" hidden><summary id="mapsum">파일을 잘못 읽었나요?</summary>
+    <div class="aicard" id="aimap-row" hidden>
+      <b>칸을 잘못 읽은 것 같으면</b>
+      <span>어느 칸을 읽을지 AI가 찾아 줘요. 확인을 누르기 전에는 아무것도 바뀌지 않아요.</span>
+      <div class="rowbtn"><button class="btn primary" id="btn-aimap" type="button">AI에게 파일 읽기 맡기기</button><span class="fine" id="st-ai"></span></div>
+      <p class="fine" id="aimap-fine" hidden>칸 이름과 보기 값 몇 개를 AI에게 보내요. 구매자 이름·연락처·주소로 보이는 칸은 내용을 보내지 않아요.<span data-ai="pub" hidden> 이 사이트의 서버를 거쳐 전달되고, 이 사이트는 그 내용을 저장하지 않아요.</span></p>
+      <details><summary>보내는 것 자세히</summary><p class="fine" style="margin-top:6px">칸 이름, 날짜 범위, 숫자 자릿수, 그리고 값 종류가 몇 개뿐인 칸의 보기 값(상품 이름, 상태 같은 것)을 보내요. 어떤 파일인지와 어느 칸을 읽을지를 알아내는 데만 써요.</p></details>
+    </div>
+    <div class="readbox" id="ai-read" hidden></div>
+    <details id="mapbox" hidden><summary id="mapsum">칸을 직접 고르기</summary>
       <p class="fine" style="margin-top:8px">자동으로 맞춘 결과예요. 틀린 칸이 있으면 바꿔 주세요.</p>
       <div class="map" id="map-sales"></div>
       <div class="map" id="map-stock"></div>
       <div class="map" id="map-ad"></div>
-      <div class="rowbtn" style="margin-top:14px" id="aimap-row" hidden><button class="btn" id="btn-aimap" type="button">AI에게 파일 읽기 맡기기</button><span class="fine" id="st-ai"></span></div>
-      <p class="fine" style="margin-top:8px" id="aimap-fine" hidden>어떤 파일인지, 어느 칸을 읽을지 AI가 보고 알려 줘요. 확인을 누르기 전에는 아무것도 바뀌지 않아요. 칸 이름, 날짜 범위, 숫자 자릿수, 그리고 값 종류가 몇 개뿐인 칸의 보기 값(상품 이름, 상태 같은 것)을 보내요. 구매자 이름·연락처·주소로 보이는 칸은 내용을 보내지 않아요.<span data-ai="pub" hidden> 이 사이트의 서버를 거쳐 전달되고, 이 사이트는 그 내용을 저장하지 않아요.</span></p>
     </details>
-    <div class="readbox" id="ai-read" hidden></div>
     </div>
     <details class="more" id="morefiles"><summary>재고·광고비 파일도 있어요</summary><div class="morein">
       <div class="dz" id="dz-stock"><b>재고 현황 파일</b><span>없어도 돼요. 없으면 한 달 치 재고가 있다고 봐요.</span><em id="st-stock"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-stock" accept=".xlsx,.xls,.csv,.txt" aria-label="재고 현황 파일 고르기"></div>

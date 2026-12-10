@@ -25,6 +25,7 @@ for(const [tag,w,scheme] of [['m',390,'light'],['s',320,'light'],['d',1000,'ligh
  console.log('   파일 상태:',await p.textContent('#st-sales'));
  let r=await st();line(r);await shot('f-input');ok(r.over<=0,'input 넘침');
  ok(await p.evaluate(()=>!document.getElementById('check-wrap').hidden),'파일을 넣으면 칸 확인이 보여야 함');
+ {const v=await p.evaluate(()=>{const e=document.getElementById('btn-aimap'),r=e.getBoundingClientRect();return {vis:e.getClientRects().length>0,top:Math.round(r.top+scrollY),inDetails:!!e.closest('details')}});console.log('   AI 읽기 단추:',JSON.stringify(v));ok(v.vis&&!v.inDetails,'AI 읽기 단추가 접힌 칸 밖에서 바로 보여야 함');ok(v.top<800,'AI 읽기 단추가 첫 화면 안에 있어야 함 '+v.top)}
  await p.click('#morefiles summary');await p.waitForTimeout(200);await p.setInputFiles('#f-ad',FILES+'/r-ad.xlsx').catch(()=>{});await p.waitForTimeout(600);await shot('f-input-more');
  await p.click('#nav-next');await p.waitForTimeout(350);r=await st();line(r);ok(r.cur==='money','money 아님');
  await p.fill('#in-cash','8000000');await p.fill('#in-fixed','1200000');await p.click('#seg-settle label:nth-child(2)');await p.waitForTimeout(200);await shot('f-money');
