@@ -39,6 +39,17 @@
 </div></article></div>
 </section>
 
+<section class="view" id="v-pick" hidden><div class="narrow">
+<article class="sheet">
+  <div class="blk">
+    <h2>더 궁금한 것이 있나요?</h2>
+    <p class="lede">궁금한 것만 골라 보세요.</p>
+    <nav class="rows" id="pick-rows" aria-label="더 볼 수 있는 것" style="margin-top:14px"></nav>
+    <p class="quiet"><a id="pick-more" href="#detail">계산 근거 보기</a></p>
+  </div>
+</article>
+</div></section>
+
 <section class="view" id="v-menu" hidden><div class="narrow">
 <article class="sheet">
   <div class="blk">
@@ -47,6 +58,7 @@
     <p class="lede">쿠팡 정산 파일을 넣으면 앞으로 6개월 동안 통장에 돈이 얼마나 남는지 계산해요. 파일은 이 브라우저 안에서만 읽어요. AI 기능을 쓸 때만 계산 결과가 밖으로 전달돼요.</p>
   </div>
   <div class="blk"><h3>결과 보기</h3><nav class="rows" id="menu-out" aria-label="결과 화면"></nav></div>
+  <div class="blk"><h3>더 궁금한 것</h3><nav class="rows" id="menu-pick" aria-label="골라 보는 화면"></nav></div>
   <div class="blk"><h3>계산 근거</h3><nav class="rows" id="menu-more" aria-label="계산 근거 화면"></nav></div>
   <div class="blk"><h3>자료 넣기</h3><nav class="rows" id="menu-in" aria-label="자료 넣는 화면"></nav>
     <div class="rowbtn" style="margin-top:6px"><button class="btn" id="btn-example" type="button">예시 가게로 돌아가기</button><button class="btn" id="btn-reset" type="button">적은 값 모두 지우기</button></div></div>
@@ -89,6 +101,8 @@
   <div class="blk" data-part="growth">
     <h2>얼마나 키워도 되나요?</h2>
     <p class="lede">지금 통장으로 판매를 한 달에 몇 %씩, 1년 동안 늘려도 되는지 알려 드려요.</p>
+  </div>
+  <div class="blk" data-part="growth-table">
     <div>
       <p style="font-size:15px;margin-bottom:6px">새로 늘린 판매에 드는 광고비</p>
       <div class="seg" id="seg-adk">
@@ -285,6 +299,7 @@
 </div>
 </section>
 
+<div class="narrow" id="sublinks-wrap" hidden><nav class="rows" id="sublinks" aria-label="더 자세히 보기"></nav></div>
 <nav class="nextbar" id="nextbar" aria-label="다음 화면"><div class="narrow"><a class="go" id="nav-next" href="#flow"><span id="nav-next-t">통장 흐름 보기</span></a></div></nav>
 
 </div></div>

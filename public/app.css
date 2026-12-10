@@ -39,6 +39,19 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .prog .track i{display:block;height:100%;width:0;border-radius:999px;background:var(--acc);transition:width .25s ease}
 .prog span{font-size:14px;color:var(--sub);font-weight:500}
 .rows{display:flex;flex-direction:column}
+.morelink{display:inline-block;margin-top:18px;font-weight:700;font-size:15.5px;color:var(--accink);text-decoration:none}
+.morelink:hover{text-decoration:underline}
+.quiet{text-align:center;margin-top:22px;font-size:15.5px;font-weight:700}
+.quiet a{color:var(--sub)}
+.ba1{margin-top:26px;background:var(--soft);border-radius:var(--r-box);padding:18px}
+.ba1 small{display:block;font-size:14px;color:var(--sub);font-weight:600}
+.ba1 strong{display:block;font-family:var(--fd);font-size:clamp(20px,5.6vw,24px);font-weight:800;letter-spacing:-.03em;line-height:1.35;margin-top:4px;font-variant-numeric:tabular-nums}
+.ba1 strong i{font-style:normal;color:var(--sub);font-weight:700}
+#sublinks-wrap{margin-top:8px}
+details.morenum{margin-top:6px;background:none;padding:0;border-radius:0;border:0}
+details.morenum summary{list-style:none;cursor:pointer;font-weight:700;font-size:15.5px;color:var(--accink);padding:14px 0 6px}
+details.morenum summary::-webkit-details-marker{display:none}
+details.morenum[open] summary{color:var(--sub)}
 .rows a{display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;padding:15px 4px;font-weight:600;border-bottom:1px solid var(--line)}
 .rows a:last-child{border-bottom:0}
 .rows a span:last-child{color:var(--s3);font-size:22px;line-height:1}

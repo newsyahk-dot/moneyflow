@@ -293,9 +293,13 @@ function chart(cfg){
       svg.append(el("path",{d:"M"+x(a)+" "+(yy-5)+"V"+yy+"H"+x(b)+"V"+(yy-5),fill:"none",stroke:"var(--loss)","stroke-width":1.5}));
       let cx=(x(a)+x(b))/2;const label=narrow?"모자란 기간":"돈이 모자란 기간 · "+md(a)+"~"+md(b),half=label.length*7;cx=Math.min(Math.max(cx,m.l+half-20),W-m.r-half+20);
       const tx=el("text",{x:cx,y:yy+18,"text-anchor":"middle"},label);tx.style.fill="var(--loss)";tx.style.fontWeight=600;svg.append(tx)}
+    const placed=[],dots=(cfg.marks||[]).map(([t])=>[x(t),y(a0[t]),t]);
     (cfg.marks||[]).forEach(([t,n,side])=>{const cx=x(t),cy=y(a0[t]);let bx=cx,by=cy-22;
       if(side==="left"){bx=cx-20;by=cy+2}else if(side==="below"){by=cy+22}
-      if(by<14)by=cy+22;bx=Math.min(Math.max(bx,m.l+14),W-m.r-12);
+      /* 번호 동그라미가 다른 번호나 다른 번호의 점을 가리면 옆이나 반대쪽 자리로 옮긴다(주문일과 입금일이 가까우면 겹쳤다) */
+      {const fit=([a,b])=>[Math.min(Math.max(a,m.l+14),W-m.r-12),b<14?cy+22:b];
+       const free=[[bx,by],[cx,cy+22],[cx,cy-22],[cx+26,cy+2],[cx-26,cy+2],[cx+26,cy-24],[cx,cy+48],[cx,cy-48]].map(fit).find(([a,b])=>placed.every(([pa,pb])=>Math.hypot(a-pa,b-pb)>=27)&&dots.every(([da,db,dt])=>dt===t||Math.hypot(a-da,b-db)>=18))||fit([bx,by]);
+       bx=free[0];by=free[1];placed.push([bx,by])}
       svg.append(el("circle",{cx,cy,r:4,fill:"var(--ink)",stroke:"var(--card)","stroke-width":2}));
       svg.append(el("circle",{cx:bx,cy:by,r:12,fill:"var(--ink)",stroke:"var(--card)","stroke-width":2}));
       const tx=el("text",{x:bx,y:by+4.5,"text-anchor":"middle"},n);tx.style.fill="var(--card)";tx.style.fontWeight=700;svg.append(tx)});
@@ -330,9 +334,9 @@ function emptyMsg(){
 }
 function actText(a){
   if(a.k==="fix"){const ch=a.ps.filter(p=>p.be);if(!ch.length)return null;const p=ch[0],old=R.ps.find(q=>q.name===p.name);
-    return ["<b>"+esc(p.name)+" 가격을 "+cm(old.price)+"원에서 "+cm(p.be)+"원 이상으로 올리거나 광고를 줄여요</b>","<span>"+(old.promo?"쿠팡 요금이 바뀌면 ":"지금은 ")+"한 개 팔 때마다 "+cm(-old.u.profit)+"원 손해예요. "+cm(p.be)+"원이 본전이에요."+(ch.length>1?" 손해 나는 상품이 "+(ch.length-1)+"개 더 있어요.":"")+"</span>"]}
-  if(a.k==="split"){const p=a.p,h=Math.ceil(p.qty/2);return ["<b>"+esc(p.name)+": "+cm(p.qty)+"개를 한 번에 주문하지 말고 "+cm(h)+"개씩 나눠 주문해요</b>","<span>한 번에 나가는 돈이 "+man(p.qty*p.cost)+"에서 "+man(h*p.cost)+"으로 줄어요.</span>"]}
-  if(a.k==="settle")return ["<b>쿠팡 정산을 ‘주정산’으로 바꿔요</b>","<span>판 돈의 대부분을 한 달 뒤가 아니라 다음 주에 받아요.</span>"];
+    return ["<b>"+esc(p.name)+" 값을 "+cm(p.be)+"원 이상으로 올려요</b>","<span>"+(old.promo?"그대로 두면 "+md(old.pe)+"부터 ":"지금 ")+"한 달에 "+man(old.u.month)+" 손해예요."+(ch.length>1?" 손해 나는 상품이 "+(ch.length-1)+"개 더 있어요.":"")+"</span>"]}
+  if(a.k==="split"){const p=a.p,h=Math.ceil(p.qty/2);return ["<b>"+esc(p.name)+": "+cm(h)+"개씩 나눠 주문해요</b>","<span>한 번에 나가는 돈이 "+man((p.qty-h)*p.cost)+" 줄어요.</span>"]}
+  if(a.k==="settle")return ["<b>쿠팡 정산을 주정산으로 바꿔요</b>","<span>판 돈을 한 달 뒤가 아니라 다음 주에 받아요.</span>"];
 }
 const minPhrase=r=>r.min<0?'<strong class="loss">'+man(r.min)+' 모자람</strong>':'<strong class="good">'+man(r.min)+' 남음</strong>';
 const HAS={why:false,todo:false,orderTips:false,growthTips:false,dFees:false,dOpts:false,check:false,adAsk:false};
@@ -347,27 +351,29 @@ function renderSummary(){
   {const hero=(lab,v,cls,sub)=>'<div class="hero"><small>'+lab+'</small><b'+(cls?' class="'+cls+'"':'')+'>'+man(v).replace(/만 원$/,'<span>만 원</span>')+'</b><i>'+sub+'</i></div>';
    const row=(a,b,cls)=>'<div><small>'+a+'</small><strong'+(cls?' class="'+cls+'"':'')+'>'+b+'</strong></div>';
    const pl=n.acc>=0?row("6개월 동안 남는 돈",man(n.acc)):row("6개월 동안 손해",man(n.acc),"loss");
-   const fee=(R.promo?row(md(R.B.pe)+"부터 쿠팡 요금",(R.promoInc>=0?"한 달 +":"한 달 −")+man(R.promoInc)):"")+n.taxes.map(([t,v])=>row(md(t)+" 부가세(어림)",man(v))).join("");
+   const fee=R.promo?row(md(R.B.pe)+"부터 쿠팡 요금",(R.promoInc>=0?"한 달 +":"한 달 −")+man(R.promoInc)):"";
+   /* 부가세는 통장에 있어도 내 돈이 아니라서, 가장 먼저 낼 것 하나는 결론에 둔다 */
+   const taxRow=([t,v])=>row(md(t)+"에 낼 부가세(어림)",man(v)),tax1=n.taxes.length?taxRow(n.taxes[0]):"",taxMore=n.taxes.slice(1).map(taxRow).join("");
+   const more=x=>x?'<details class="morenum"><summary>숫자 더 보기</summary><div class="facts">'+x+'</div></details>':"";
    if(neg)h+='<p class="eye">지금대로면</p><p class="verdict">'+mon+'월에 통장 돈이<br><span class="loss">모자라요</span></p>'
      +'<p class="say">'+(n.acc>=0?"장사는 남는 장사예요. 돈이 나가는 날이 들어오는 날보다 빨라서 통장이 비는 때가 있어요.":"통장은 "+md(n.first)+"부터 모자라기 시작해요.")+'</p>'
-     +hero("가장 모자랄 때",n.min,"loss",md(n.mi))+'<div class="facts">'+row("모자란 날 수",n.below+"일")+pl+fee+'</div>';
+     +hero("가장 모자랄 때",n.min,"loss",md(n.mi))+'<div class="facts">'+row("모자란 날 수",n.below+"일")+tax1+'</div>'+more(row("6개월 뒤 통장",man(n.end))+pl+fee+taxMore);
    else if(n.min<R.buf)h+='<p class="eye">앞으로 6개월</p><p class="verdict">통장이 비지는 않지만<br><span class="caut">여유분 아래로</span> 내려가요</p>'
-     +hero("가장 적을 때",n.min,"caut",md(n.mi))+'<div class="facts">'+row("남겨 두기로 한 돈",man(R.buf))+row("모자라는 여유분",man(R.buf-n.min),"caut")+row("6개월 뒤 통장",man(n.end))+pl+fee+'</div>';
+     +hero("가장 적을 때",n.min,"caut",md(n.mi))+'<div class="facts">'+row("남겨 두기로 한 돈",man(R.buf))+row("모자라는 여유분",man(R.buf-n.min),"caut")+tax1+'</div>'+more(row("6개월 뒤 통장",man(n.end))+pl+fee+taxMore);
    else h+='<p class="eye">앞으로 6개월</p><p class="verdict">통장이 비는 날은<br><span class="good">없어요</span></p>'
-     +hero("가장 적을 때도",n.min,"",md(n.mi))+'<div class="facts">'+row("6개월 뒤 통장",man(n.end))+(R.buf>0?row("남겨 두기로 한 돈",man(R.buf)):"")+pl+fee+'</div>'}
+     +hero("가장 적을 때도",n.min,"",md(n.mi))+'<div class="facts">'+(R.buf>0?row("남겨 두기로 한 돈",man(R.buf)):"")+row("6개월 뒤 통장",man(n.end))+tax1+'</div>'+more(pl+fee+taxMore)}
   h+='</div>';
   /* 그림 */
   let bt=-1,bv=0;for(let t=0;t<=n.mi;t++)if(n.stockOut[t]>bv){bv=n.stockOut[t];bt=t}
-  const marks=[[0,"1","up"]],lines=['<li><i>1</i><span><b>지금 통장에 '+man(R.start)+'이 있어요.</b></span></li>'];
+  const marks=[[0,"1","up"]],lines=['<li><i>1</i><span><b>지금 통장은 '+man(R.start)+'이에요.</b></span></li>'];
   let k=2;
   if(bt>3&&bt<n.mi-3){const w0=Math.max(0,bt-3),w1=Math.min(n.mi,bt+7);let s=0;for(let t=w0;t<=w1;t++)s+=n.stockOut[t];
-    marks.push([bt,String(k),"below"]);lines.push('<li><i>'+k+'</i><span><b>'+md(bt)+' 무렵, 재고 값이 크게 나가요.</b> 그 일주일쯤에 '+man(s)+'이 나가요.</span></li>');k++}
+    marks.push([bt,String(k),"below"]);lines.push('<li><i>'+k+'</i><span><b>'+md(bt)+'쯤 재고 값 '+man(s)+'이 나가요.</b></span></li>');k++}
   if(n.mi>0){marks.push([n.mi,String(k),"left"]);
-    let so=0,inn=0;for(let t=0;t<=n.mi;t++){so+=n.stockOut[t];inn+=n.inn[t]}
-    lines.push('<li><i>'+k+'</i><span><b>'+md(n.mi)+', '+(neg?"가장 모자라요.":"통장 돈이 가장 적어요.")+'</b> 이날까지 재고 값으로 '+man(so)+'이 나가고, 쿠팡에서는 '+man(inn)+'이 들어와요.</span></li>');k++}
+    lines.push('<li><i>'+k+'</i><span><b>'+md(n.mi)+'에 '+(neg?"가장 모자라요.":"가장 적어요.")+'</b> '+(neg?man(n.min)+"이 모자라요.":man(n.min)+"이 남아요.")+'</span></li>');k++}
   if(neg){if(n.rec>0){marks.push([n.rec,String(k),"up"]);lines.push('<li><i>'+k+'</i><span><b>'+md(n.rec)+', 다시 플러스가 돼요.</b> 그동안 판 돈이 들어와요.</span></li>')}
     else lines.push('<li><i>!</i><span><b>6개월 안에는 플러스로 돌아오지 않아요.</b></span></li>')}
-  h+='<div class="blk" data-part="flow"><p class="eye">통장 흐름</p><h2>'+(neg?md(n.first)+"부터 통장이 모자라요":md(n.mi)+"에 가장 적어요")+'</h2><div class="fig" id="fig1"><svg role="img" aria-label="오늘부터 6개월 동안 통장에 남는 돈 선 그래프. 가장 적은 날은 '+md(n.mi)+'이고 그날 '+(neg?man(n.min)+"이 모자라요":man(n.min)+"이 남아요")+'."></svg><div class="tip" hidden></div></div><ol class="marks">'+lines.join("")+'</ol></div>';
+  h+='<div class="blk" data-part="flow"><p class="eye">왜 그런가요</p><h2>'+(neg?md(n.first)+"부터 통장이 모자라요":md(n.mi)+"에 가장 적어요")+'</h2><div class="fig" id="fig1"><svg role="img" aria-label="오늘부터 6개월 동안 통장에 남는 돈 선 그래프. 가장 적은 날은 '+md(n.mi)+'이고 그날 '+(neg?man(n.min)+"이 모자라요":man(n.min)+"이 남아요")+'."></svg><div class="tip" hidden></div></div><ol class="marks">'+lines.join("")+'</ol></div>';
   /* 왜 */
   const whys=[];
   if(neg){let so=0,inn=0;for(let t=0;t<=n.mi;t++){so+=n.stockOut[t];inn+=n.inn[t]}const mx=Math.max(so,inn,1);
@@ -386,10 +392,12 @@ function renderSummary(){
   /* 할 일 */
   const items=R.acts.map(actText).filter(Boolean);
   if(items.length&&(neg||R.losers.length)){
-    HAS.todo=true;h+='<div class="blk" data-part="todo"><h2>'+(neg?"이렇게 하면 돼요":"더 남기려면")+'</h2><ul class="todo">'+items.map(i=>"<li><div>"+i[0]+i[1]+"</div></li>").join("")+'</ul>';
-    if(R.all){const a=R.all;h+='<div class="ba"><div class="'+(neg?"b":"n")+'"><small>지금대로면</small>'+minPhrase(n)+'<em>가장 적은 날 기준 · 6개월 동안 '+(n.acc<0?man(n.acc)+" 손해":man(n.acc)+" 남음")+'</em></div><div class="arr" aria-hidden="true">→</div><div class="'+(a.min>=0?"a":"b")+'"><small>'+(items.length>1?"위 "+items.length+"가지를 다 하면":"이렇게 하면")+'</small>'+minPhrase(a)+'<em>가장 적은 날 기준 · 6개월 동안 '+(a.acc<0?man(a.acc)+" 손해":man(a.acc)+" 남음")+'</em></div></div>';
-      if(R.losers.length)h+='<p class="fine">가격을 올려도 지금만큼 팔린다고 보고 계산했어요. 실제로는 덜 팔릴 수 있어요.</p>'}
-    if(neg)h+='<p class="fine">바꾸기 어렵다면 '+n.below+'일 동안 최대 '+man(n.min)+'을 빌려야 해요. 방법별로 드는 돈은 자세히 보기에 있어요.</p>';
+    HAS.todo=true;h+='<div class="blk" data-part="todo"><p class="eye">할 일</p><h2>'+(neg?"이렇게 하면 돼요":"이렇게 해 보세요")+'</h2><ul class="todo">'+items.map(i=>"<li><div>"+i[0]+i[1]+"</div></li>").join("")+'</ul>';
+    if(R.all){const a=R.all,side=r=>r.min<0?man(r.min)+" 모자람":man(r.min);
+      h+='<div class="ba1"><small>'+(items.length>1?"다 하면":"이렇게 하면")+', 가장 적은 날 통장</small><strong><i>'+side(n)+' →</i> <span class="'+(a.min<0?"loss":"good")+'">'+side(a)+'</span></strong></div>';
+      if(R.losers.length)h+='<p class="fine" style="margin-top:14px">값을 올려도 지금만큼 팔린다고 본 계산이에요.</p>'}
+    if(neg)h+='<p class="fine" style="margin-top:14px">바꾸기 어렵다면 최대 '+man(n.min)+'이 모자라요. 메우는 방법별 비용은 계산 근거에 있어요.</p>';
+    if(HAS.why)h+='<a class="morelink" href="#why">'+(R.losers.length?"왜 손해인지 보기":"왜 모자라는지 보기")+' ›</a>';
     h+='</div>'}
   h+='<div class="links" data-part="all"><a class="go" href="#order"><span>이 주문, 넣어도 되나요?</span><span aria-hidden="true">→</span></a><a class="go" href="#stress"><span>며칠 버티나요?</span><span aria-hidden="true">→</span></a><a class="go" href="#growth"><span>얼마나 키워도 되나요?</span><span aria-hidden="true">→</span></a></div><a class="go ghost" data-part="all" href="#detail"><span>계산 근거와 표 자세히 보기</span><span aria-hidden="true">→</span></a></article>';
   $("sum").innerHTML=h;
@@ -556,7 +564,7 @@ function renderOrder(){
   if(ok(r)){
     let qmax=Q;const step=Math.max(1,Math.round(Q/10));for(let q=Q+step;q<=Q*3;q+=step){if(ok(go(q)))qmax=q;else break}
     if(qmax<Q*3)qmax=refine(qmax,step);
-    h+='<p class="verdict"><span class="good">넣어도 돼요</span></p><p class="say">'+cm(Q)+'개를 '+md(t)+'에 주문하면, 통장이 가장 적은 날은 '+md(r.mi)+'이고 그날도 '+man(r.min)+'이 남아요.'+keep+(qmax>Q?' 같은 날 '+cm(qmax)+'개까지 넣어도 돼요.':'')+'</p>';
+    h+='<p class="verdict"><span class="good">넣어도 돼요</span></p><p class="say">통장이 가장 적은 날에도 '+man(r.min)+'이 남아요.'+(qmax>Q?' 같은 날 '+cm(qmax)+'개까지 넣어도 돼요.':'')+'</p>';
   }else{
     const neg=r.min<0;
     let qok=0;const step=Math.max(1,Math.round(Q/20));for(let q=Q-step;q>0;q-=step){if(ok(go(q))){qok=q;break}}
@@ -569,14 +577,14 @@ function renderOrder(){
     else h+='<p class="verdict">'+(R.now.min<buf?"이 주문과 상관없이 ":"줄이거나 미뤄도 ")+(neg?'<span class="loss">통장이 모자라요</span>':'<span class="caut">여유분이 모자라요</span>')+'</p><p class="say">'+what+' 수량을 줄이거나 두 달까지 미뤄도 마찬가지예요. 한 장 요약의 할 일을 먼저 보세요.</p>';
   }
   const ctx='<p class="lede">'+esc(p.name)+' '+cm(Q)+'개를 '+md(t)+'에 주문하는 경우예요.</p>';
-  h+='<div class="facts"><div><small>이 주문에 드는 돈</small><strong>'+man(total)+'</strong></div><div><small>'+md(t)+' 먼저 내는 돈</small><strong>'+man(total/2)+'</strong></div><div><small>'+md(t+p.lead)+' 도착할 때</small><strong>'+man(total/2)+'</strong></div></div>';
-  const tips=opts.length?'<h2>이렇게 하면 돼요</h2>'+ctx+'<ul class="opts">'+opts.join("")+'</ul>':"";HAS.orderTips=opts.length>0;
+  if(opts.length)h+='<h2 style="margin-top:26px">이렇게 하면 돼요</h2><ul class="opts">'+opts.join("")+'</ul>';
+  h+='<div class="facts"><div><small>'+md(t)+' 주문할 때</small><strong>'+man(total/2)+'</strong></div><div><small>'+md(t+p.lead)+' 도착할 때</small><strong>'+man(total/2)+'</strong></div></div>';
   if(ok(r)&&r.so[p.name]>0)h+='<p class="note"><span>이 날짜와 수량이면 6개월 안에 '+r.so[p.name]+'일쯤 품절이 생겨요. 더 일찍 넣거나 수량을 늘려야 해요.</span></p>';
   const arr=Math.min(t+p.lead,H-1),marks=[[t,"1","up"],[arr,"2","below"]],lines=['<li><i>1</i><span><b>'+md(t)+', 주문해요.</b> '+man(total/2)+'이 나가요.</span></li>','<li><i>2</i><span><b>'+md(arr)+', 물건이 도착해요.</b> 나머지 '+man(total/2)+'이 나가요.</span></li>'];
   if(r.mi!==t&&r.mi!==arr){marks.push([r.mi,"3","left"]);lines.push('<li><i>3</i><span><b>'+md(r.mi)+', 통장이 가장 적어요.</b> '+(r.min<0?man(r.min)+' 모자라요.':man(r.min)+' 남아요.')+'</span></li>')}
   const ch='<h2>이 주문을 넣었을 때 통장</h2>'+ctx+'<div class="fig" id="fig3"><svg role="img" aria-label="이 주문을 넣었을 때 6개월 통장 잔고 선 그래프. 가장 적은 날은 '+md(r.mi)+'."></svg><div class="tip" hidden></div></div><ol class="marks">'+lines.join("")+'</ol>'
     +'<p class="fine">주문할 때 물건값의 절반, 도착할 때 나머지 절반을 낸다고 봤어요. 이 주문 뒤의 다음 주문은 자료 넣기에 적은 수량대로 이어진다고 봤어요. 남겨 둘 돈은 <a href="#input">자료 넣기</a>에서 바꿀 수 있어요.</p>';
-  out.innerHTML=part("order",h)+part("order-chart",ch)+part("order-tips",tips);navUI();
+  out.innerHTML=part("order",h)+part("order-chart",ch);navUI();
   if(oRO)oRO.disconnect();
   oRO=chart({fig:"fig3",series:[{data:r.cash,color:"var(--acc)",name:"통장",w:2.5}],marks,bracket:r.min<0?[r.first,r.last]:null,buf:R.buf});
 }
@@ -602,9 +610,11 @@ function renderStress(){
   else if(one){const [i,r]=one,more=ones.length-1;h+='<p class="verdict">'+ONE_SAY[i-1]+' <span class="loss">'+(r.first===0?"오늘부터":r.first+"일 뒤")+'</span> 통장이 비어요</p><p class="say">지금 계획대로면 6개월을 버텨요. 그런데 이 한 가지만으로 '+md(r.first)+'부터 모자라요.'+(more?' 다른 '+more+'가지도 하나씩만 와도 모자라요.':'')+' 셋이 한꺼번에 오면 가장 모자랄 때 '+man(-worst.min)+'이에요.</p>'}
   else if(worst.first>=0)h+='<p class="verdict">나쁜 일이 겹치면 <span class="loss">'+worst.first+'일 뒤</span> 통장이 비어요</p><p class="say">지금 계획대로면 6개월을 버텨요. 그런데 판매가 줄고 정산이 늦어지고 물건값이 오르는 일이 한꺼번에 오면 '+md(worst.first)+'부터 모자라요.</p>';
   else h+='<p class="verdict">나쁜 일이 겹쳐도 <span class="good">6개월은 버텨요</span></p><p class="say">판매가 30% 줄고 정산이 2주 늦어지고 물건값이 10% 올라도 통장이 마이너스가 되지 않아요.</p>';
+  if(base.first<0)h=h.replace(/<p class="say">[\s\S]*?<\/p>/,"");
+  h+='<div class="facts" style="margin-top:26px">'+[1,2,3,4].map(i=>{const r=rs[i][1];return '<div><small>'+rs[i][0]+'</small><strong class="'+(r.first>=0?"loss":"good")+'">'+(r.first>=0?man(r.min)+" 모자라요":"버텨요")+'</strong></div>'}).join("")+'</div>';
   let cs='<h2>경우마다 며칠 버티나요</h2><ul class="sr">'+rs.map(([n,r])=>stressRow(n,r)).join("")+'</ul>';
   const need=Math.max(0,-worst.min);
-  h+='<p class="note"><span>'+(need>0?"통장에 "+man(need)+"이 더 있으면 셋이 한꺼번에 와도 버텨요."+(base.first>=0?" 아무 일 없을 때를 버티는 데만도 "+man(-base.min)+"이 더 필요해요.":""):"지금 통장으로 가장 나쁜 경우까지 버텨요. 그때도 "+man(worst.min)+"이 남아요.")+'</span></p>';
+  h+='<p class="note"><span>'+(need>0?"통장에 "+man(need)+"이 더 있으면 셋이 와도 버텨요."+(base.first>=0?" 아무 일 없을 때를 버티는 데만도 "+man(-base.min)+"이 더 필요해요.":""):"지금 통장으로 가장 나쁜 경우까지 버텨요. 그때도 "+man(worst.min)+"이 남아요.")+'</span></p>';
   cs+='<p class="fine">막대는 통장이 마이너스가 되는 첫날까지의 길이예요. 끝까지 차면 6개월을 버틴다는 뜻이에요.</p>'
     +'<p class="fine">셋이 겹치면 통장이 평소보다 '+man(R.stressBuf)+' 더 내려가요. 이만큼을 늘 남겨 두면 나쁜 일이 겹쳐도 버텨요. 지금 남겨 두기로 한 돈은 '+man(R.buf)+'이에요. <a href="#input">자료 넣기</a>에서 바꿀 수 있어요.</p>';
   out.innerHTML=part("stress",h)+part("stress-cases",cs);renderCustom();navUI();
@@ -645,11 +655,11 @@ function renderGrowth(){
   const opts=[];
   if(R.settle==="cp_month"){const gw=gmaxOf("cp_week");if(gw>gm)opts.push('<li><b>주정산으로 바꾸면 한 달 '+(gw>=30?"30% 넘게":gw+"%까지")+' 늘릴 수 있어요</b><span>판 돈이 빨리 들어와서 다음 재고 값을 댈 수 있어요.</span></li>')}
   if(gm<30){const g2=Math.min(Math.max(gm,0)+2,30),need=buf-gr(g2).min;if(need>0)opts.push('<li><b>통장에 '+man(need)+'이 더 있으면 한 달 '+g2+'%까지 늘릴 수 있어요</b><span>키우는 속도를 2%포인트 올리는 데 드는 돈이에요.</span></li>')}
-  const tips=opts.length?'<h2>더 빨리 키우려면</h2><ul class="opts">'+opts.join("")+'</ul>':"";HAS.growthTips=opts.length>0;
+  if(opts.length)h+='<h2 style="margin-top:26px">더 빨리 키우려면</h2><ul class="opts">'+opts.join("")+'</ul>';
   const series=[{data:base.cash,color:"var(--now)",name:"지금 그대로"}];if(gm>0)series.push({data:gr(gm).cash,color:"var(--acc)",name:gm+"%씩"});
   const ch='<h2>1년 동안 통장에 남는 돈</h2><div class="legend"><span><i style="border-color:var(--now)"></i>지금 그대로</span>'+(gm>0?'<span><i style="border-color:var(--acc)"></i>한 달 '+gm+'%씩 늘릴 때</span>':"")+'</div><div class="fig" id="fig4"><svg role="img" aria-label="지금 그대로일 때와 판매를 늘릴 때의 1년 통장 잔고 선 그래프"></svg><div class="tip" hidden></div></div>'
     +'<p class="fine">판매를 늘리려면 재고를 먼저 더 사야 하고 광고비도 더 써야 해요. 그 돈은 먼저 나가고 판 돈은 뒤에 들어와요. 주문 수량은 판매와 같은 비율로 커지고, 판매가와 원래 팔리던 만큼의 광고비는 그대로라고 봤어요. 1년 안에서만 따졌고, 큰 주문이 들어가는 시점에 따라 1~2% 차이로 답이 갈릴 수 있어요.</p>';
-  out.innerHTML=part("growth",h)+part("growth-table",tb)+part("growth-chart",ch)+part("growth-tips",tips);navUI();
+  out.innerHTML=part("growth",h)+part("growth-table",tb)+part("growth-chart",ch);navUI();
   if(gRO)gRO.disconnect();gRO=chart({fig:"fig4",series,ends:true,buf});
 }
 
@@ -1025,23 +1035,24 @@ const SCREENS=[
   {id:"returns",sec:"input",grp:"in",t:"반품"},
   {id:"service",sec:"input",grp:"in",t:"서비스 이용료"},
   ...Array.from({length:10},(_,i)=>({id:"p"+(i+1),sec:"input",grp:"in",pi:i,has:"p"+(i+1),nomenu:i>0,m:"상품별 물건값",get t(){const r=R&&R.B&&R.B.rows[i];return r?"물건값 · "+r.name:"상품 "+(i+1)}})),
+  /* 앞길은 세 장(결론 → 이유 → 할 일)에서 끝나고, 그 뒤는 '더 궁금한 것'에서 골라 들어간다 */
   {id:"summary",sec:"summary",grp:"out",t:"결론",go:"결론 보기"},
-  {id:"flow",sec:"summary",grp:"out",t:"통장 흐름",go:"통장 흐름 보기",r:1},
-  {id:"why",sec:"summary",grp:"out",t:"왜 이런가요",go:"왜 그런지 보기",r:1,has:"why"},
-  {id:"todo",sec:"summary",grp:"out",t:"더 남기려면",go:"더 남기는 방법 보기",r:1,has:"todo"},
-  {id:"look",sec:"look",grp:"out",t:"AI가 살펴본 점",go:"AI가 살펴본 점 보기",r:1,ai:1},
-  {id:"order",sec:"order",grp:"out",t:"이 주문, 넣어도 되나요",go:"주문해도 되는지 보기",r:1},
-  {id:"order-chart",sec:"order",grp:"out",t:"주문했을 때 통장",go:"주문했을 때 통장 보기",r:1,sub:1},
-  {id:"order-tips",sec:"order",grp:"out",t:"주문을 바꾼다면",go:"주문을 바꾼다면",r:1,sub:1,has:"orderTips"},
-  {id:"stress",sec:"stress",grp:"out",t:"며칠 버티나요",go:"며칠 버티는지 보기",r:1},
-  {id:"stress-cases",sec:"stress",grp:"out",t:"경우마다 버티는 날",go:"경우마다 보기",r:1,sub:1},
-  {id:"stress-try",sec:"stress",grp:"out",t:"직접 바꿔 보기",go:"직접 바꿔 보기",r:1,sub:1},
-  {id:"growth",sec:"growth",grp:"out",t:"얼마나 키워도 되나요",go:"얼마나 키워도 되는지 보기",r:1},
-  {id:"growth-table",sec:"growth",grp:"out",t:"속도별로 보기",go:"속도별로 보기",r:1,sub:1},
-  {id:"growth-chart",sec:"growth",grp:"out",t:"1년 통장 그림",go:"1년 통장 그림 보기",r:1,sub:1},
-  {id:"growth-tips",sec:"growth",grp:"out",t:"더 빨리 키우려면",go:"더 빨리 키우는 방법 보기",r:1,sub:1,has:"growthTips"},
-  {id:"ask",sec:"ask",grp:"out",t:"AI에게 묻기",go:"AI에게 물어보기",r:1,ai:1},
-  {id:"detail",sec:"detail",grp:"more",t:"상품별 남는 돈",go:"계산 근거 보기",r:1},
+  {id:"flow",sec:"summary",grp:"out",t:"통장 흐름",r:1,get go(){return R&&!R.empty?(R.now.min<0?"왜 모자라는지 보기":"왜 "+md(R.now.mi)+"인지 보기"):"통장 흐름 보기"}},
+  {id:"todo",sec:"summary",grp:"out",t:"할 일",go:"할 일 보기",r:1,has:"todo"},
+  {id:"pick",sec:"pick",grp:"out",t:"더 궁금한 것",go:"더 궁금한 것 보기",r:1,nomenu:true},
+  /* 골라 들어가는 묶음. 첫 화면이 답이고, sub 는 그 화면 아래 링크로만 간다 */
+  {id:"order",sec:"order",grp:"order",t:"이 주문, 넣어도 되나요",r:1},
+  {id:"order-chart",sec:"order",grp:"order",t:"주문했을 때 통장",go:"주문했을 때 통장 그림 보기",r:1,sub:1},
+  {id:"stress",sec:"stress",grp:"stress",t:"며칠 버티나요",h:"나쁜 일이 생기면 며칠 버티나요",r:1},
+  {id:"stress-cases",sec:"stress",grp:"stress",t:"경우마다 버티는 날",go:"경우마다 며칠 버티는지 보기",r:1,sub:1},
+  {id:"stress-try",sec:"stress",grp:"stress",t:"직접 바꿔 보기",go:"숫자를 직접 바꿔 보기",r:1,sub:1},
+  {id:"growth",sec:"growth",grp:"growth",t:"얼마나 키워도 되나요",r:1},
+  {id:"growth-table",sec:"growth",grp:"growth",t:"속도별로 보기",go:"속도별로 보기",r:1,sub:1},
+  {id:"growth-chart",sec:"growth",grp:"growth",t:"1년 통장 그림",go:"1년 통장 그림 보기",r:1,sub:1},
+  {id:"ask",sec:"ask",grp:"ai",t:"AI에게 묻기",h:"AI에게 물어보기",r:1,ai:1},
+  {id:"look",sec:"look",grp:"ai",t:"AI가 살펴본 점",go:"AI가 가게를 살펴본 점 보기",r:1,ai:1,sub:1},
+  {id:"why",sec:"summary",grp:"more",t:"왜 이런가요",go:"계산 근거 보기",r:1,has:"why"},
+  {id:"detail",sec:"detail",grp:"more",t:"상품별 남는 돈",go:"상품별 남는 돈 보기",r:1},
   {id:"detail-fees",sec:"detail",grp:"more",t:"쿠팡 요금이 바뀌면",go:"쿠팡 요금이 바뀌면",r:1,has:"dFees"},
   {id:"detail-chart",sec:"detail",grp:"more",t:"지금대로와 바꾼 경우",go:"지금대로와 바꾼 경우 보기",r:1},
   {id:"detail-options",sec:"detail",grp:"more",t:"무엇을 바꾸면 달라지나요",go:"무엇을 바꾸면 달라지는지 보기",r:1,has:"dOpts"},
@@ -1049,6 +1060,7 @@ const SCREENS=[
   {id:"menu",sec:"menu",grp:"",t:"전체 메뉴"}
 ];
 const SECS=[...new Set(SCREENS.map(x=>x.sec))];
+const TOPICS=["order","stress","growth","ai"],HUB="pick";
 const ALL=document.body.classList.contains("all"); /* 검사용: 예전처럼 한 구역을 통째로 보여 준다 */
 const avail=x=>!(x.r&&!(R&&!R.empty))&&!(x.ai&&aiState!=="ok")&&!(x.has&&!HAS[x.has]);
 const curScreen=()=>{let h=(location.hash||"").slice(1);if(h==="products")h="p1";const x=SCREENS.find(y=>y.id===h);return x&&!(x.r&&!x.ai&&!(R&&!R.empty))?x:SCREENS.find(y=>y.id==="summary")};
@@ -1059,24 +1071,31 @@ function navUI(){
   document.querySelectorAll("[data-part]").forEach(e=>{e.hidden=ALL?false:!e.dataset.part.split(" ").includes(x.id)});
   $("nextbar").hidden=ALL||x.id==="menu";
   /* 진행 표시와 이전 */
-  $("prog").hidden=!x.grp;
+  const topic=TOPICS.includes(x.grp),main=topic?list[0]:null;
+  $("prog").hidden=!x.grp||topic;
   if(x.grp){const pct=Math.round((i+1)/list.length*100);$("prog-bar").style.width=pct+"%";$("prog").setAttribute("aria-valuenow",pct);
-    $("prog").setAttribute("aria-valuetext",({in:"자료 넣기 ",out:"결과 ",more:"계산 근거 "})[x.grp]+(i+1)+" / "+list.length+" · "+x.t)}
+    $("prog").setAttribute("aria-valuetext",(({in:"자료 넣기 ",out:"결과 ",more:"계산 근거 "})[x.grp]||"")+(i+1)+" / "+list.length+" · "+x.t)}
   $("nav-tag").hidden=!(D.example&&x.grp&&x.grp!=="in");
-  const prev=i>0?list[i-1]:null;$("nav-back").hidden=!prev&&x.id!=="menu";$("nav-back").setAttribute("href","#"+(prev?prev.id:"summary"));
+  const hub=SCREENS.find(y=>y.id===HUB);
+  const prev=topic?(x===main?hub:main):x.grp==="more"&&i===0?hub:i>0?list[i-1]:null;$("nav-back").hidden=!prev&&x.id!=="menu";$("nav-back").setAttribute("href","#"+(prev?prev.id:"summary"));
   $("nav-back").setAttribute("aria-label",prev?"이전: "+prev.t:"결과로 돌아가기");$("nav-menu").style.visibility=x.id==="menu"?"hidden":"";
   /* 다음 */
   let to,label;const nx=i>=0&&i<list.length-1?list[i+1]:null;
   if(x.grp==="in"){const skip=(x.id==="stock"&&!D.stock)||(x.id==="adfile"&&!D.ad),pr=x.pi!=null&&R&&R.B?R.B.rows[x.pi]:null,out=pr&&!pr.ok;
     to=nx?nx.id:"summary";label=out?(nx?"이 상품은 빼고 넘어가기":"이 상품은 빼고 결과 보기"):nx?(skip?"없어요, 넘어가기":"확인"):"결과 보기"}
   else if(!ok){to=D.sales?"p1":"input";label=D.sales?"물건값 적으러 가기":"파일 넣으러 가기"}
+  else if(topic||(x.grp==="more"&&!nx)){to=HUB;label="더 궁금한 것으로"}
   else if(nx){to=nx.id;label=nx.go}
-  else if(x.grp==="out"){to="detail";label="계산 근거 보기"}
-  else{to=D.example?"input":"menu";label=D.example?"내 파일로 해 보기":"전체 메뉴로"}
+  else{to="input";label=D.example?"내 파일로 해 보기":"넣은 자료 고치기"}
   $("nav-next").setAttribute("href","#"+to);$("nav-next-t").textContent=label;
   /* 전체 메뉴 */
+  const link=(y,text,sub)=>{const a=document.createElement("a");a.href="#"+y.id;if(sub)a.className="sub";const t=document.createElement("span");t.textContent=text;const c=document.createElement("span");c.textContent="›";c.setAttribute("aria-hidden","true");a.append(t,c);return a};
+  /* 고른 화면 아래의 '더 자세히' 링크, 그리고 고르는 화면 */
+  const subs=ok&&topic&&x===main?list.slice(1):[];$("sublinks-wrap").hidden=ALL||!subs.length;$("sublinks").replaceChildren(...subs.map(y=>link(y,y.go||y.t)));
+  $("pick-rows").replaceChildren(...TOPICS.map(g=>SCREENS.find(y=>y.grp===g)).filter(avail).map(y=>link(y,y.h||y.t)));
+  {const m=SCREENS.find(y=>y.grp==="more"&&avail(y));$("pick-more").hidden=!m;if(m)$("pick-more").setAttribute("href","#"+m.id)}
   const rows=g=>SCREENS.filter(y=>y.grp===g&&avail(y)&&!y.nomenu).map(y=>{const a=document.createElement("a");a.href="#"+y.id;if(y.sub)a.className="sub";const t=document.createElement("span");t.textContent=y.m||y.t;const c=document.createElement("span");c.textContent="›";c.setAttribute("aria-hidden","true");a.append(t,c);return a});
-  $("menu-out").replaceChildren(...rows("out"));$("menu-more").replaceChildren(...rows("more"));$("menu-more").parentElement.hidden=!ok;$("menu-in").replaceChildren(...rows("in"));
+  $("menu-out").replaceChildren(...rows("out"));$("menu-pick").replaceChildren(...TOPICS.flatMap(rows));$("menu-pick").parentElement.hidden=!ok;$("menu-more").replaceChildren(...rows("more"));$("menu-more").parentElement.hidden=!ok;$("menu-in").replaceChildren(...rows("in"));
 }
 function route(first){navUI();if(!first)window.scrollTo(0,0)}
 addEventListener("hashchange",()=>route(false));
