@@ -263,7 +263,7 @@ h1.eye{font-family:var(--f);letter-spacing:-.01em;line-height:1.6}
 .in.big:focus-within{box-shadow:none;border-bottom-color:var(--acc)}
 .in.big input{text-align:left;font:800 clamp(30px,9vw,40px)/1.2 var(--fd);letter-spacing:-.045em;padding:0}
 .in.big{justify-content:flex-start}
-.in.big input{flex:0 1 auto;field-sizing:content;min-width:1.4ch;max-width:calc(100% - 2.4em)}
+.in.big input{flex:0 1 auto;width:auto;field-sizing:content;min-width:1.4ch;max-width:calc(100% - 2.4em)}
 .in.big input::placeholder{color:var(--s3)}
 .in.big span{font-size:22px;font-weight:600;margin-left:8px}
 .qa>.seg{flex-direction:column;gap:8px}
@@ -276,6 +276,24 @@ h1.eye{font-family:var(--f);letter-spacing:-.01em;line-height:1.6}
 .nextbar .go{justify-content:center}
 .pname{display:block;font:600 16px/1.5 var(--f);letter-spacing:-.01em;color:var(--accink);margin-bottom:8px}
 .in.big.need{border-bottom-color:var(--acc)}
+/* 자료 넣기 세 장: 한 화면에 묻는 것 몇 개를 같이 둔다 */
+.stack{display:flex;flex-direction:column;gap:12px}
+.fld{display:flex;flex-direction:column;gap:8px;font-size:16px;font-weight:600;color:var(--sub)}
+.fld>small,.fld>span{font-weight:400}
+.fld>span{font-size:16px;font-weight:600;color:var(--sub)}
+.fld .in.big input{font-size:clamp(26px,7.6vw,32px)}
+.fld .in.big span{font-size:19px}
+.fld .seg label{padding:11px 18px;font-size:16.5px}
+.clist{display:flex;flex-direction:column}
+.crow{flex-direction:row;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.crow:first-child{border-top:1px solid var(--line)}
+.crow .cn{min-width:0;display:flex;flex-direction:column;gap:3px;font-size:16.5px;font-weight:600;color:var(--ink);line-height:1.4}
+.crow .in{flex:0 0 auto;width:min(46%,10.5em)}
+.rows.vals a .v{margin-left:auto;color:var(--sub);font-size:15px;font-weight:500;text-align:right;line-height:1.35}
+.pq{display:flex;flex-direction:column;gap:14px}
+.pq .in,.pq select{background:var(--soft)}
+#mapbox .btn{background:var(--card)}
+body.all [data-part="costs"],body.all [data-part="tune"]{display:none}
 details.more{background:none;padding:0;border-top:1px solid var(--line);border-radius:0}
 details.more summary{padding:14px 0;color:var(--sub)}
 details.more[open] summary{color:var(--ink)}

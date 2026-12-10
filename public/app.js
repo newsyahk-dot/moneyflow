@@ -330,7 +330,7 @@ const exNote=()=>D.example?'<p class="note"><span>지어낸 예시 가게의 결
 function emptyMsg(){
   if(!D.sales)return '<article class="sheet"><div class="blk"><p class="verdict">판매·정산 파일을 넣어 주세요</p><p class="say">재고 파일만으로는 계산할 수 없어요.</p></div><a class="go" href="#input"><span>자료 넣기로 가기</span><span aria-hidden="true">→</span></a></article>';
   if(!R)return '<article class="sheet"><div class="blk"><p class="verdict">파일에서 상품을 찾지 못했어요</p><p class="say">상품 이름과 수량, 금액 칸을 제대로 골랐는지 확인해 주세요.</p></div><a class="go" href="#input"><span>자료 넣기로 가기</span><span aria-hidden="true">→</span></a></article>';
-  return '<article class="sheet"><div class="blk"><p class="verdict">상품의 물건값을 적어 주세요</p><p class="say">파일은 잘 읽었어요. 상품 '+R.B.rows.length+'개를 찾았어요. 한 개 물건값을 적으면 바로 계산해요.</p></div><a class="go" href="#input"><span>자료 넣기로 가기</span><span aria-hidden="true">→</span></a></article>';
+  return '<article class="sheet"><div class="blk"><p class="verdict">상품의 물건값을 적어 주세요</p><p class="say">파일은 잘 읽었어요. 상품 '+R.B.rows.length+'개를 찾았어요. 한 개 물건값을 적으면 바로 계산해요.</p></div><a class="go" href="#costs"><span>물건값 적으러 가기</span><span aria-hidden="true">→</span></a></article>';
 }
 function actText(a){
   if(a.k==="fix"){const ch=a.ps.filter(p=>p.be);if(!ch.length)return null;const p=ch[0],old=R.ps.find(q=>q.name===p.name);
@@ -474,7 +474,7 @@ function fileStatus(){
     $("st-ad").textContent=!(G&&G.total>0)?"광고비 칸을 찾지 못했어요. 아래에서 골라 주세요.":D.adName+" · "+(F?"한 달에 "+man(F.month)+"쯤("+F.days+"일치)"+(F.named?", 상품 "+F.n+"개 중 "+F.hit+"개가 판매 파일과 이름이 같아요":", 상품 이름 칸이 없어서 매출 비율로 나눠요"):cm(G.rows)+"줄 읽음")}
   else{$("st-ad").className="";$("st-ad").textContent=""}
   HAS.check=!D.example&&["sales","stock","ad"].some(k=>D[k]);
-  $("check-list").replaceChildren(...["sales","stock","ad"].filter(k=>D[k]).map(k=>{const li=document.createElement("li"),b=document.createElement("b"),t=document.createElement("span");b.textContent=KINDS[k][0]+" 파일";t.textContent=$("st-"+k).textContent;t.className=$("st-"+k).className;li.append(b,t);return li}));
+  $("check-wrap").hidden=!HAS.check;if(!D.example&&(D.stock||D.ad))$("morefiles").open=true;
 }
 function mapUI(){
   $("mapbox").hidden=!(D.sales||D.stock||D.ad);if($("mapbox").hidden)return;
@@ -501,7 +501,7 @@ function inputUI(){
   if(document.activeElement!==$("in-pend"))$("in-pend").value=c.promoEnd||PROMO_END_DEFAULT;if(document.activeElement!==$("in-ppct"))$("in-ppct").value=c.promoPct||"";
   const has=B?B.has:D.agg?D.agg.has:{fee:1,logi:1,ad:1,stor:0,ret:0};
   $("ad-wrap").hidden=!!has.ad;HAS.adAsk=!has.ad;if(ALL||c.feeDelta)$("fdelta-box").open=true;$("sk-fee").hidden=!has.fee;$("sk-logi").hidden=!has.logi;$("sk-ad").hidden=!has.ad;$("sk-stor").hidden=!has.stor;$("sk-ret").hidden=!has.ret;
-  if(!B){$("ptable").innerHTML="";$("pcards").innerHTML="";for(let i=0;i<10;i++)HAS["p"+(i+1)]=false;$("pnote").textContent="판매 파일을 넣으면 상품이 여기에 나와요.";return}
+  if(!B){$("ptable").innerHTML="";$("pcards").innerHTML="";$("clist").innerHTML="";for(let i=0;i<10;i++)HAS["p"+(i+1)]=false;$("pnote").textContent=$("cnote").textContent="판매 파일을 넣으면 상품이 여기에 나와요.";return}
   const needStock=B.rows.some(r=>r.stockFile==null),needSize=!has.logi||B.pmode==="list",needCat=!has.fee;
   /* 칸 하나하나는 표(검사용)와 한 상품씩 묻는 화면이 같이 쓴다 */
   const cells=(r,i)=>{const u=c.prod[r.name]||{};const f=(k,unit,ph,need)=>'<div class="in'+(need?" need":"")+'"><input inputmode="numeric" data-p="'+i+'" data-k="'+k+'" value="'+(u[k]===""||u[k]==null?"":cm(num(u[k])))+'" placeholder="'+ph+'" aria-label="'+esc(r.name)+" "+k+'"><span>'+unit+'</span></div>';
@@ -515,19 +515,20 @@ function inputUI(){
     B.rows.forEach((r,i)=>{const x=cells(r,i);h+='<tr><td>'+esc(r.name)+'<br><span class="rd">한 달 '+cm(r.units)+'개 · '+cm(r.price)+'원</span></td><td>'+x.cost+'</td><td>'+x.qty+'</td><td>'+x.lead+'</td>'+(needStock?'<td>'+x.stock+'</td>':"")+(needSize?'<td>'+x.size+'</td>':"")+(needCat?'<td>'+x.cat+'</td>':"")+'</tr>'});
     $("ptable").innerHTML=h+"</tbody>";
   }else{
-    /* 열어 둔 '더 정확하게 적기'와 글자를 치던 칸은 다시 그려도 그대로 둔다 */
-    const box=$("pcards"),open=new Set([...box.querySelectorAll("details[open]")].map(d=>d.id)),act=document.activeElement,foc=act&&box.contains(act)?[act.dataset.p,act.dataset.k]:null,n=B.rows.length;
+    /* 글자를 치던 칸은 다시 그려도 그대로 둔다 */
+    const box=$("pcards"),lst=$("clist"),act=document.activeElement,foc=act&&(box.contains(act)||lst.contains(act))?[act.closest("#clist")?lst:box,act.dataset.p,act.dataset.k]:null,n=B.rows.length;
     const lab=(t,html)=>html?'<label>'+t+html+'</label>':"";
+    /* 앞길의 한 장: 상품 이름 옆에 물건값 한 칸씩 */
+    lst.innerHTML=B.rows.map((r,i)=>{const x=cells(r,i);
+      return '<label class="crow" for="cc-'+i+'"><span class="cn">'+esc(r.name)+'<small>한 달 '+cm(r.units)+'개 · '+cm(r.price)+'원</small></span>'+x.cost.replace('<input ','<input id="cc-'+i+'" ').replace('placeholder=""','placeholder="0"')+'</label>'}).join("");
+    /* 골라 들어가는 화면: 한 상품의 주문·재고 */
     box.innerHTML=B.rows.map((r,i)=>{const x=cells(r,i);
       return '<div class="qa" data-part="p'+(i+1)+'"><p class="eye">상품 '+(i+1)+' / '+n+'</p>'
-        +'<h2 class="q"><label for="pc-'+i+'"><span class="pname">'+esc(r.name)+'</span>한 개 물건값은<br>얼마인가요?</label></h2>'
-        +x.cost.replace('<div class="in','<div class="in big').replace('<input ','<input id="pc-'+i+'" ').replace('placeholder=""','placeholder="0"')
-        +'<p class="hint">한 달에 '+cm(r.units)+'개쯤 팔리고, 판매가는 '+cm(r.price)+'원이에요. 비워 두면 이 상품은 계산에서 빠져요.</p>'
-        +'<details class="more" id="pm-'+i+'"'+(open.has("pm-"+i)?" open":"")+'><summary>더 정확하게 적기</summary><div class="morein">'
-        +lab("한 번에 주문하는 수량",x.qty)+lab("주문하고 받기까지 걸리는 날",x.lead)+lab("지금 재고",x.stock)+lab("크기",x.size)+lab("카테고리",x.cat)
-        +'</div><p class="fine">비워 둔 칸은 흐린 글씨의 값으로 계산해요.</p></details>'
-        +(i===n-1&&B.rest.n?'<p class="fine">많이 팔린 10개만 계산해요. 나머지 '+B.rest.n+'개 상품(매출의 '+Math.round(B.rest.share*100)+'%)은 빠져요.</p>':"")+'</div>'}).join("");
-    if(foc){const e=box.querySelector('[data-p="'+foc[0]+'"][data-k="'+foc[1]+'"]');if(e)e.focus()}
+        +'<h2 class="q"><span class="pname">'+esc(r.name)+'</span>주문과 재고를<br>적어 주세요</h2>'
+        +'<div class="pq" id="pm-'+i+'">'+lab("한 개 물건값",x.cost.replace('<input ','<input id="pc-'+i+'" ').replace('placeholder=""','placeholder="0"'))
+        +lab("한 번에 주문하는 수량",x.qty)+lab("주문하고 받기까지 걸리는 날",x.lead)+lab("지금 재고",x.stock)+lab("크기",x.size)+lab("카테고리",x.cat)+'</div>'
+        +'<p class="hint">한 달에 '+cm(r.units)+'개쯤 팔려요. 비워 둔 칸은 흐린 글씨의 값으로 계산해요.</p></div>'}).join("");
+    if(foc){const e=foc[0].querySelector('[data-p="'+foc[1]+'"][data-k="'+foc[2]+'"]');if(e)e.focus()}
   }
   noteUI();
 }
@@ -536,6 +537,7 @@ function noteUI(){
   const B=R&&R.B;if(!B)return;
   const miss=B.rows.filter(r=>!r.ok).length;
   $("pnote").textContent=(miss?"물건값이 비어 있는 상품 "+miss+"개는 계산에서 빠져요. ":"")+"비워 둔 칸은 흐린 글씨의 값으로 계산해요."+(B.rest.n?" 나머지 "+B.rest.n+"개 상품(매출의 "+Math.round(B.rest.share*100)+"%)은 계산에서 빠져요.":"");
+  $("cnote").textContent="물건을 사 오는 값이에요. "+(miss?"비워 둔 상품 "+miss+"개는 계산에서 빠져요.":"비워 둔 상품은 계산에서 빠져요.")+(B.rest.n?" 많이 팔린 10개만 계산해요.":"");
 }
 /* ── 이 주문, 넣어도 되나요 ── */
 let O=null,oRO=null;
@@ -998,10 +1000,11 @@ $("seg-stor").addEventListener("change",e=>{if(e.target.name!=="stor")return;cur
 $("in-stor").addEventListener("input",e=>{cur().storTotal=e.target.value.replace(/[^0-9]/g,"");if(!D.example)save();recalc(false)});
 $("in-stor").addEventListener("blur",e=>{const v=e.target.value.replace(/[^0-9]/g,"");e.target.value=v?cm(+v):""});
 $("in-buf").addEventListener("blur",e=>{const v=e.target.value.replace(/[^0-9]/g,"");e.target.value=v?cm(+v):""});
-["ptable","pcards"].forEach(id=>$(id).addEventListener("input",e=>{const t=e.target,i=t.dataset.p;if(i==null||!R||!R.B)return;const name=R.B.rows[+i].name,c=cur();c.prod[name]=c.prod[name]||{};
+["ptable","pcards","clist"].forEach(id=>$(id).addEventListener("input",e=>{const t=e.target,i=t.dataset.p;if(i==null||!R||!R.B)return;const name=R.B.rows[+i].name,c=cur();c.prod[name]=c.prod[name]||{};
   c.prod[name][t.dataset.k]=t.tagName==="SELECT"?t.value:t.value.replace(/[^0-9]/g,"");if(!D.example)save();recalc(false);
-  if(t.dataset.k==="cost"){t.parentElement.classList.toggle("need",!num(t.value))}noteUI()}));
-["ptable","pcards"].forEach(id=>$(id).addEventListener("change",e=>{if(e.target.tagName==="INPUT"){const v=e.target.value.replace(/[^0-9]/g,"");e.target.value=v?cm(+v):""}}));
+  if(t.dataset.k==="cost"){document.querySelectorAll('#clist [data-p="'+i+'"][data-k="cost"],#pcards [data-p="'+i+'"][data-k="cost"]').forEach(o=>{if(o!==t)o.value=t.value;o.parentElement.classList.toggle("need",!num(t.value))});t.parentElement.classList.toggle("need",!num(t.value))}noteUI()}));
+["ptable","pcards","clist"].forEach(id=>$(id).addEventListener("change",e=>{const t=e.target;if(t.tagName==="INPUT"){const v=t.value.replace(/[^0-9]/g,"");t.value=v?cm(+v):"";
+  if(t.dataset.k==="cost")document.querySelectorAll('#clist [data-p="'+t.dataset.p+'"][data-k="cost"],#pcards [data-p="'+t.dataset.p+'"][data-k="cost"]').forEach(o=>{o.value=t.value})}}));
 $("o-prod").addEventListener("change",e=>{const p=R.ps.find(q=>q.name===e.target.value);if(!p)return;O={name:p.name,qty:p.qty,t:nextBuy(p.name)};orderUI();renderOrder()});
 $("o-qty").addEventListener("input",e=>{if(!O)return;O.qty=num(e.target.value.replace(/[^0-9]/g,""));renderOrder()});
 $("o-qty").addEventListener("blur",e=>{const v=e.target.value.replace(/[^0-9]/g,"");e.target.value=v?cm(+v):""});
@@ -1021,20 +1024,17 @@ $("btn-go").addEventListener("click",()=>{location.hash="summary"});
 
 /* 한 화면에 한 가지. 화면 순서와, 그 화면이 어느 구역(section)의 어느 덩어리(data-part)인지 */
 const SCREENS=[
-  {id:"input",sec:"input",grp:"in",t:"판매·정산 파일"},
-  {id:"stock",sec:"input",grp:"in",t:"재고 파일"},
-  {id:"adfile",sec:"input",grp:"in",t:"광고비 파일"},
-  {id:"check",sec:"input",grp:"in",t:"파일 확인",has:"check"},
-  {id:"cash",sec:"input",grp:"in",t:"지금 통장"},
-  {id:"fixed",sec:"input",grp:"in",t:"매달 나가는 돈"},
-  {id:"adcost",sec:"input",grp:"in",t:"한 달 광고비",has:"adAsk"},
-  {id:"buffer",sec:"input",grp:"in",t:"남겨 둘 돈"},
-  {id:"settle",sec:"input",grp:"in",t:"정산 방식"},
-  {id:"promo",sec:"input",grp:"in",t:"요금 할인이 끝나면"},
-  {id:"storage",sec:"input",grp:"in",t:"보관료"},
-  {id:"returns",sec:"input",grp:"in",t:"반품"},
-  {id:"service",sec:"input",grp:"in",t:"서비스 이용료"},
-  ...Array.from({length:10},(_,i)=>({id:"p"+(i+1),sec:"input",grp:"in",pi:i,has:"p"+(i+1),nomenu:i>0,m:"상품별 물건값",get t(){const r=R&&R.B&&R.B.rows[i];return r?"물건값 · "+r.name:"상품 "+(i+1)}})),
+  /* 자료 넣기도 앞길은 세 장(파일 → 통장 → 물건값). 나머지는 기본값으로 계산하고, '더 정확하게 맞추기'에서 골라 고친다 */
+  {id:"input",sec:"input",grp:"in",t:"파일 넣기",go:"파일 넣기"},
+  {id:"money",sec:"input",grp:"in",t:"통장과 나가는 돈",go:"통장 금액 적기"},
+  {id:"costs",sec:"input",grp:"in",t:"상품별 물건값",go:"물건값 적기"},
+  {id:"tune",sec:"input",grp:"tunehub",t:"더 정확하게 맞추기"},
+  {id:"buffer",sec:"input",grp:"tune",t:"남겨 둘 돈",nomenu:true},
+  {id:"promo",sec:"input",grp:"tune",t:"요금 할인이 끝나면",nomenu:true},
+  {id:"storage",sec:"input",grp:"tune",t:"보관료",nomenu:true},
+  {id:"returns",sec:"input",grp:"tune",t:"반품",nomenu:true},
+  {id:"service",sec:"input",grp:"tune",t:"서비스 이용료",nomenu:true},
+  ...Array.from({length:10},(_,i)=>({id:"p"+(i+1),sec:"input",grp:"prod",pi:i,has:"p"+(i+1),nomenu:true,get t(){const r=R&&R.B&&R.B.rows[i];return r?"주문과 재고 · "+r.name:"상품 "+(i+1)}})),
   /* 앞길은 세 장(결론 → 이유 → 할 일)에서 끝나고, 그 뒤는 '더 궁금한 것'에서 골라 들어간다 */
   {id:"summary",sec:"summary",grp:"out",t:"결론",go:"결론 보기"},
   {id:"flow",sec:"summary",grp:"out",t:"통장 흐름",r:1,get go(){return R&&!R.empty?(R.now.min<0?"왜 모자라는지 보기":"왜 "+md(R.now.mi)+"인지 보기"):"통장 흐름 보기"}},
@@ -1061,9 +1061,20 @@ const SCREENS=[
 ];
 const SECS=[...new Set(SCREENS.map(x=>x.sec))];
 const TOPICS=["order","stress","growth","ai"],HUB="pick";
+const TUNE=["tunehub","tune","prod"],OLD={products:"costs",cash:"money",fixed:"money",adcost:"money",settle:"money",stock:"input",adfile:"input",check:"input"};
+/* '더 정확하게 맞추기'의 줄마다 지금 어떤 값으로 계산하는지 */
+function tuneVal(id){
+  const c=cur(),A=D.agg;
+  if(id==="buffer"){const m=c.bufMode||"fixed";return m==="none"?"없음":R&&!R.empty?man(R.buf):({none:"없음",fixed:"한 달 치 나가는 돈",stress:"나쁜 일 대비",custom:man(num(c.bufVal))})[m]}
+  if(id==="promo")return ({list:"정가로 올라요",pct:"직접 정했어요",off:"반영하지 않아요"})[c.promoMode||"list"];
+  if(id==="storage"){const hs=!!(A&&A.has.stor),m=c.storMode||(hs?"file":"off"),e=m==="file"&&!hs?"off":m;return e==="file"?"파일에 있는 만큼":e==="total"?"한 달 "+man(num(c.storTotal)):"넣지 않아요"}
+  if(id==="returns"){const hr=!!(A&&A.has.ret),m=c.retMode||(hr?"file":"off"),e=m==="file"&&!hr?"off":m;return e==="file"?"파일에 있는 만큼":e==="rate"?"100개 중 "+(c.retRate||0)+"개":"넣지 않아요"}
+  if(id==="service")return (c.svcMode||"on")==="off"?"넣지 않아요":"한 달 "+cm(c.svcAmt===""||c.svcAmt==null?SVC_DEFAULT:num(c.svcAmt))+"원";
+  return "";
+}
 const ALL=document.body.classList.contains("all"); /* 검사용: 예전처럼 한 구역을 통째로 보여 준다 */
 const avail=x=>!(x.r&&!(R&&!R.empty))&&!(x.ai&&aiState!=="ok")&&!(x.has&&!HAS[x.has]);
-const curScreen=()=>{let h=(location.hash||"").slice(1);if(h==="products")h="p1";const x=SCREENS.find(y=>y.id===h);return x&&!(x.r&&!x.ai&&!(R&&!R.empty))?x:SCREENS.find(y=>y.id==="summary")};
+const curScreen=()=>{let h=(location.hash||"").slice(1);if(OLD[h])h=OLD[h];const x=SCREENS.find(y=>y.id===h);return x&&!(x.r&&!x.ai&&!(R&&!R.empty))?x:SCREENS.find(y=>y.id==="summary")};
 function navUI(){
   const x=curScreen(),ok=!!(R&&!R.empty),list=SCREENS.filter(y=>y.grp===x.grp&&x.grp&&(avail(y)||y===x)),i=list.indexOf(x);
   document.body.dataset.screen=x.id;
@@ -1071,19 +1082,20 @@ function navUI(){
   document.querySelectorAll("[data-part]").forEach(e=>{e.hidden=ALL?false:!e.dataset.part.split(" ").includes(x.id)});
   $("nextbar").hidden=ALL||x.id==="menu";
   /* 진행 표시와 이전 */
-  const topic=TOPICS.includes(x.grp),main=topic?list[0]:null;
-  $("prog").hidden=!x.grp||topic;
+  const topic=TOPICS.includes(x.grp),main=topic?list[0]:null,tune=TUNE.includes(x.grp),thub=SCREENS.find(y=>y.id==="tune");
+  $("prog").hidden=!x.grp||topic||tune;
   if(x.grp){const pct=Math.round((i+1)/list.length*100);$("prog-bar").style.width=pct+"%";$("prog").setAttribute("aria-valuenow",pct);
     $("prog").setAttribute("aria-valuetext",(({in:"자료 넣기 ",out:"결과 ",more:"계산 근거 "})[x.grp]||"")+(i+1)+" / "+list.length+" · "+x.t)}
-  $("nav-tag").hidden=!(D.example&&x.grp&&x.grp!=="in");
+  $("nav-tag").hidden=!(D.example&&x.grp&&x.grp!=="in"&&!tune);
   const hub=SCREENS.find(y=>y.id===HUB);
-  const prev=topic?(x===main?hub:main):x.grp==="more"&&i===0?hub:i>0?list[i-1]:null;$("nav-back").hidden=!prev&&x.id!=="menu";$("nav-back").setAttribute("href","#"+(prev?prev.id:"summary"));
+  const prev=topic?(x===main?hub:main):x.grp==="tunehub"?SCREENS.find(y=>y.id==="costs"):x.grp==="tune"||(x.grp==="prod"&&i<=0)?thub:x.grp==="more"&&i===0?hub:i>0?list[i-1]:null;$("nav-back").hidden=!prev&&x.id!=="menu";$("nav-back").setAttribute("href","#"+(prev?prev.id:"summary"));
   $("nav-back").setAttribute("aria-label",prev?"이전: "+prev.t:"결과로 돌아가기");$("nav-menu").style.visibility=x.id==="menu"?"hidden":"";
   /* 다음 */
   let to,label;const nx=i>=0&&i<list.length-1?list[i+1]:null;
-  if(x.grp==="in"){const skip=(x.id==="stock"&&!D.stock)||(x.id==="adfile"&&!D.ad),pr=x.pi!=null&&R&&R.B?R.B.rows[x.pi]:null,out=pr&&!pr.ok;
-    to=nx?nx.id:"summary";label=out?(nx?"이 상품은 빼고 넘어가기":"이 상품은 빼고 결과 보기"):nx?(skip?"없어요, 넘어가기":"확인"):"결과 보기"}
-  else if(!ok){to=D.sales?"p1":"input";label=D.sales?"물건값 적으러 가기":"파일 넣으러 가기"}
+  if(x.grp==="in"){to=nx?nx.id:"summary";label=nx?nx.go:"결과 보기"}
+  else if(x.grp==="tunehub"){to="summary";label="결과 보기"}
+  else if(x.grp==="tune"||x.grp==="prod"){to=x.grp==="prod"&&nx?nx.id:"tune";label="확인"}
+  else if(!ok){to=D.sales?"costs":"input";label=D.sales?"물건값 적으러 가기":"파일 넣으러 가기"}
   else if(topic||(x.grp==="more"&&!nx)){to=HUB;label="더 궁금한 것으로"}
   else if(nx){to=nx.id;label=nx.go}
   else{to="input";label=D.example?"내 파일로 해 보기":"넣은 자료 고치기"}
@@ -1093,9 +1105,11 @@ function navUI(){
   /* 고른 화면 아래의 '더 자세히' 링크, 그리고 고르는 화면 */
   const subs=ok&&topic&&x===main?list.slice(1):[];$("sublinks-wrap").hidden=ALL||!subs.length;$("sublinks").replaceChildren(...subs.map(y=>link(y,y.go||y.t)));
   $("pick-rows").replaceChildren(...TOPICS.map(g=>SCREENS.find(y=>y.grp===g)).filter(avail).map(y=>link(y,y.h||y.t)));
+  {const row=(id,text,val)=>{const a=link({id},text);const v=document.createElement("span");v.className="v";v.textContent=val;a.insertBefore(v,a.lastChild);return a},nB=R&&R.B?R.B.rows.length:0;
+   $("tune-rows").replaceChildren(...SCREENS.filter(y=>y.grp==="tune").map(y=>row(y.id,y.t,tuneVal(y.id))),...(nB?[row("p1","상품별 주문 수량·재고","상품 "+nB+"개")]:[]))}
   {const m=SCREENS.find(y=>y.grp==="more"&&avail(y));$("pick-more").hidden=!m;if(m)$("pick-more").setAttribute("href","#"+m.id)}
   const rows=g=>SCREENS.filter(y=>y.grp===g&&avail(y)&&!y.nomenu).map(y=>{const a=document.createElement("a");a.href="#"+y.id;if(y.sub)a.className="sub";const t=document.createElement("span");t.textContent=y.m||y.t;const c=document.createElement("span");c.textContent="›";c.setAttribute("aria-hidden","true");a.append(t,c);return a});
-  $("menu-out").replaceChildren(...rows("out"));$("menu-pick").replaceChildren(...TOPICS.flatMap(rows));$("menu-pick").parentElement.hidden=!ok;$("menu-more").replaceChildren(...rows("more"));$("menu-more").parentElement.hidden=!ok;$("menu-in").replaceChildren(...rows("in"));
+  $("menu-out").replaceChildren(...rows("out"));$("menu-pick").replaceChildren(...TOPICS.flatMap(rows));$("menu-pick").parentElement.hidden=!ok;$("menu-more").replaceChildren(...rows("more"));$("menu-more").parentElement.hidden=!ok;$("menu-in").replaceChildren(...rows("in"),...rows("tunehub"));
 }
 function route(first){navUI();if(!first)window.scrollTo(0,0)}
 addEventListener("hashchange",()=>route(false));

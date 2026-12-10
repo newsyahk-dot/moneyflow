@@ -149,62 +149,58 @@
     <p class="eye">파일</p>
     <h2 class="q">판매·정산 파일을<br>넣어 주세요</h2>
     <div class="dz" id="dz-sales"><b>판매·정산 파일</b><span>판매자센터에서 내려받은 엑셀이나 CSV 그대로요. 최근 3개월이면 좋아요.</span><em id="st-sales"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-sales" accept=".xlsx,.xls,.csv,.txt" aria-label="판매·정산 파일 고르기"></div>
-    <p class="hint">파일은 이 브라우저 안에서만 읽어요. 구매자 이름·연락처·주소 칸은 읽지 않아요.</p>
-  </div>
-
-  <div class="qa" data-part="stock">
-    <p class="eye">파일</p>
-    <h2 class="q">재고 파일이<br>있나요?</h2>
-    <div class="dz" id="dz-stock"><b>재고 현황 파일</b><span>없으면 넘어가세요. 뒤에서 상품마다 재고를 직접 적을 수 있어요.</span><em id="st-stock"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-stock" accept=".xlsx,.xls,.csv,.txt" aria-label="재고 현황 파일 고르기"></div>
-  </div>
-
-  <div class="qa" data-part="adfile">
-    <p class="eye">파일</p>
-    <h2 class="q">광고비 파일이<br>있나요?</h2>
-    <div class="dz" id="dz-ad"><b>광고비 파일</b><span>광고 보고서 엑셀이나 CSV예요. 없으면 넘어가세요. 판매 파일의 광고비 칸이나 직접 적은 금액을 써요.</span><em id="st-ad"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-ad" accept=".xlsx,.xls,.csv,.txt" aria-label="광고비 파일 고르기"></div>
-  </div>
-
-  <div class="qa" data-part="check">
-    <p class="eye">파일</p>
-    <h2 class="q">파일을 제대로<br>읽었는지 봐 주세요</h2>
-    <ul class="filelist" id="check-list"></ul>
     <label id="days-wrap" hidden for="in-days">이 파일은 며칠 동안 판 기록인가요?<div class="in" style="max-width:12em"><input id="in-days" inputmode="numeric"><span>일</span></div><small>파일에 날짜 칸이 없어서 여쭤봐요.</small></label>
-    <details id="mapbox" hidden><summary id="mapsum">파일의 어느 칸을 읽을지</summary>
+    <div class="stack" id="check-wrap" hidden>
+    <details id="mapbox" hidden><summary id="mapsum">파일을 잘못 읽었나요?</summary>
       <p class="fine" style="margin-top:8px">자동으로 맞춘 결과예요. 틀린 칸이 있으면 바꿔 주세요.</p>
       <div class="map" id="map-sales"></div>
       <div class="map" id="map-stock"></div>
       <div class="map" id="map-ad"></div>
+      <div class="rowbtn" style="margin-top:14px" id="aimap-row" hidden><button class="btn" id="btn-aimap" type="button">AI에게 파일 읽기 맡기기</button><span class="fine" id="st-ai"></span></div>
+      <p class="fine" style="margin-top:8px" id="aimap-fine" hidden>어떤 파일인지, 어느 칸을 읽을지 AI가 보고 알려 줘요. 확인을 누르기 전에는 아무것도 바뀌지 않아요. 칸 이름, 날짜 범위, 숫자 자릿수, 그리고 값 종류가 몇 개뿐인 칸의 보기 값(상품 이름, 상태 같은 것)을 보내요. 구매자 이름·연락처·주소로 보이는 칸은 내용을 보내지 않아요.<span data-ai="pub" hidden> 이 사이트의 서버를 거쳐 전달되고, 이 사이트는 그 내용을 저장하지 않아요.</span></p>
     </details>
-    <div class="rowbtn" id="aimap-row" hidden><button class="btn" id="btn-aimap" type="button">AI에게 파일 읽기 맡기기</button><span class="fine" id="st-ai"></span></div>
-    <p class="fine" id="aimap-fine" hidden>어떤 파일인지, 어느 칸을 읽을지 AI가 보고 알려 줘요. 확인을 누르기 전에는 아무것도 바뀌지 않아요. 칸 이름, 날짜 범위, 숫자 자릿수, 그리고 값 종류가 몇 개뿐인 칸의 보기 값(상품 이름, 상태 같은 것)을 보내요. 구매자 이름·연락처·주소로 보이는 칸은 내용을 보내지 않아요.<span data-ai="pub" hidden> 이 사이트의 서버를 거쳐 전달되고, 이 사이트는 그 내용을 저장하지 않아요.</span></p>
     <div class="readbox" id="ai-read" hidden></div>
+    </div>
+    <details class="more" id="morefiles"><summary>재고·광고비 파일도 있어요</summary><div class="morein">
+      <div class="dz" id="dz-stock"><b>재고 현황 파일</b><span>없어도 돼요. 없으면 한 달 치 재고가 있다고 봐요.</span><em id="st-stock"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-stock" accept=".xlsx,.xls,.csv,.txt" aria-label="재고 현황 파일 고르기"></div>
+      <div class="dz" id="dz-ad"><b>광고비 파일</b><span>광고 보고서 엑셀이나 CSV예요. 없어도 돼요.</span><em id="st-ad"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-ad" accept=".xlsx,.xls,.csv,.txt" aria-label="광고비 파일 고르기"></div>
+    </div></details>
+    <p class="hint">파일은 이 브라우저 안에서만 읽어요. 구매자 이름·연락처·주소 칸은 읽지 않아요.</p>
   </div>
 
-  <div class="qa" data-part="cash">
-    <p class="eye">숫자</p>
-    <h2 class="q"><label for="in-cash">지금 사업 통장에<br>얼마 있나요?</label></h2>
-    <div class="in big"><input id="in-cash" inputmode="numeric" placeholder="0"><span>원</span></div>
+  <div class="qa" data-part="money">
+    <p class="eye">통장</p>
+    <h2 class="q">통장과 나가는 돈을<br>적어 주세요</h2>
+    <label class="fld" for="in-cash">지금 사업 통장에 있는 돈<div class="in big"><input id="in-cash" inputmode="numeric" placeholder="0"><span>원</span></div></label>
+    <label class="fld" for="in-fixed">매달 꼬박꼬박 나가는 돈<div class="in big"><input id="in-fixed" inputmode="numeric" placeholder="0"><span>원</span></div><small>월세, 인건비, 구독료를 합쳐서요. 물건값과 광고비는 빼고요.</small></label>
+    <label class="fld" id="ad-wrap" for="in-ad" hidden>한 달 광고비<div class="in big"><input id="in-ad" inputmode="numeric" placeholder="0"><span>원</span></div><small>파일에 광고비 칸이 없어서 여쭤봐요. 광고를 안 하면 비워 두세요.</small></label>
+    <div class="fld"><span id="settle-l">쿠팡에서 돈 받는 방식</span>
+      <div class="seg" id="seg-settle" role="radiogroup" aria-labelledby="settle-l">
+        <label><input type="radio" name="settle" value="cp_month">월정산</label>
+        <label><input type="radio" name="settle" value="cp_week">주정산</label>
+        <label><input type="radio" name="settle" value="cp_fast">빠른정산</label>
+      </div>
+      <small>모르면 판매자센터의 정산 메뉴에서 볼 수 있어요.</small></div>
     <p class="hint">대략 적어도 돼요. 언제든 고칠 수 있어요.</p>
   </div>
 
-  <div class="qa" data-part="fixed">
-    <p class="eye">숫자</p>
-    <h2 class="q"><label for="in-fixed">매달 꼬박꼬박<br>얼마가 나가나요?</label></h2>
-    <div class="in big"><input id="in-fixed" inputmode="numeric" placeholder="0"><span>원</span></div>
-    <p class="hint">월세, 인건비, 구독료를 합쳐서요. 물건값과 광고비는 빼고요.</p>
+  <div class="qa" data-part="costs">
+    <p class="eye">물건값</p>
+    <h2 class="q">상품마다 한 개 물건값을<br>적어 주세요</h2>
+    <div class="clist" id="clist"></div>
+    <p class="hint" id="cnote"></p>
+    <a class="morelink" href="#tune" style="margin-top:0">더 정확하게 맞추기 ›</a>
   </div>
 
-  <div class="qa" data-part="adcost">
-    <div class="qa" id="ad-wrap" hidden>
-      <p class="eye">숫자</p>
-      <h2 class="q"><label for="in-ad">한 달 광고비는<br>얼마인가요?</label></h2>
-      <div class="in big"><input id="in-ad" inputmode="numeric" placeholder="0"><span>원</span></div>
-      <p class="hint">파일에 광고비 칸이 없어서 여쭤봐요. 상품별 매출 비율로 나눠요. 광고를 안 하면 비워 두세요.</p>
-    </div>
+  <div class="qa" data-part="tune">
+    <p class="eye">더 정확하게</p>
+    <h2 class="q">바꾸고 싶은 것만<br>골라 주세요</h2>
+    <p class="hint">그대로 둬도 계산돼요. 지금은 오른쪽에 적힌 대로 계산해요.</p>
+    <nav class="rows vals" id="tune-rows" aria-label="더 정확하게 맞추는 화면"></nav>
   </div>
 
   <div class="qa" data-part="buffer">
-    <p class="eye">숫자</p>
+    <p class="eye">더 정확하게</p>
     <h2 class="q">통장에 늘<br>얼마를 남겨 둘까요?</h2>
     <div class="seg" id="seg-buf">
       <label><input type="radio" name="buf" value="none">없음</label>
@@ -214,17 +210,6 @@
     </div>
     <label id="buf-wrap" for="in-buf" hidden><div class="in big"><input id="in-buf" inputmode="numeric" aria-label="남겨 둘 돈" placeholder="0"><span>원</span></div></label>
     <p class="hint">주문해도 되는지, 얼마나 키워도 되는지를 이 돈을 남기는 기준으로 판단해요. ‘나쁜 일 대비’는 판매 감소·정산 지연·물건값 상승이 겹칠 때 통장이 더 내려가는 만큼이에요.</p>
-  </div>
-
-  <div class="qa" data-part="settle">
-    <p class="eye">숫자</p>
-    <h2 class="q">쿠팡에서 돈을<br>어떻게 받나요?</h2>
-    <div class="seg" id="seg-settle">
-      <label><input type="radio" name="settle" value="cp_month">월정산 <small>한 달에 한 번</small></label>
-      <label><input type="radio" name="settle" value="cp_week">주정산 <small>매주</small></label>
-      <label><input type="radio" name="settle" value="cp_fast">빠른정산 <small>세이버</small></label>
-    </div>
-    <p class="hint">모르면 판매자센터의 정산 메뉴에서 확인할 수 있어요.</p>
   </div>
 
   <div class="qa" data-part="promo">
