@@ -188,7 +188,7 @@
       <div class="map" id="map-pay"></div>
     </details>
     </div>
-    <details class="more" id="morefiles"><summary>재고·광고비·정산 파일도 있어요</summary><div class="morein">
+    <details class="more" id="morefiles"><summary id="morefiles-sum">재고·광고비·정산 파일도 있어요</summary><div class="morein">
       <div class="dz" id="dz-stock"><b>재고 현황 파일</b><span>없어도 돼요. 없으면 한 달 치 재고가 있다고 봐요.</span><em id="st-stock"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-stock" accept=".xlsx,.xls,.csv,.txt" aria-label="재고 현황 파일 고르기"></div>
       <div class="dz" id="dz-ad"><b>광고비 파일</b><span>광고 보고서 엑셀이나 CSV예요. 없어도 돼요.</span><em id="st-ad"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-ad" accept=".xlsx,.xls,.csv,.txt" aria-label="광고비 파일 고르기"></div>
       <div class="dz" id="dz-pay"><b>정산 현황 파일</b><span>판매자센터 정산 메뉴에서 내려받은 엑셀이에요. 있으면 쿠팡이 알려 준 지급 예정 금액을 그대로 써요. 없어도 돼요.</span><em id="st-pay"></em><span class="pickbtn">파일 고르기</span><input type="file" id="f-pay" accept=".xlsx,.xls,.csv,.txt" aria-label="정산 현황 파일 고르기"></div>
@@ -214,7 +214,15 @@
 
   <div class="qa" data-part="costs">
     <p class="eye">물건값</p>
-    <h2 class="q">상품마다 한 개 물건값을<br>적어 주세요</h2>
+    <h2 class="q">물건값을<br>적어 주세요</h2>
+    <div class="fld"><span id="biz-l">물건을 사 오는 방식</span>
+      <div class="seg" id="seg-biz" role="radiogroup" aria-labelledby="biz-l">
+        <label><input type="radio" name="biz" value="stock">미리 사 둬요</label>
+        <label><input type="radio" name="biz" value="agent">주문이 오면 사요</label>
+      </div>
+      <small id="biz-s"></small></div>
+    <label class="fld" id="rate-wrap" for="in-rate" hidden>물건값이 판매가에서 차지하는 비율<div class="in big"><input id="in-rate" inputmode="decimal" placeholder="0"><span>%</span></div><small>해외에서 사는 값에 해외 배송비와 관세를 더해서요. 1만 원에 팔 때 7천 원이 들면 70이에요.</small></label>
+    <p class="fld" id="clist-l" style="margin-bottom:-6px">상품마다 한 개 물건값</p>
     <div class="clist" id="clist"></div>
     <p class="hint" id="cnote"></p>
     <a class="morelink" href="#tune" style="margin-top:0">더 정확하게 맞추기 ›</a>
@@ -279,7 +287,7 @@
       <label><input type="radio" name="ret" value="off">넣지 않기</label>
     </div>
     <label id="ret-wrap" for="in-ret" hidden>100개 팔면 몇 개가 돌아오나요<div class="in big"><input id="in-ret" inputmode="decimal" placeholder="0"><span>개</span></div></label>
-    <p class="hint">돌아온 물건은 판 돈을 돌려주고 회수비와 재입고비가 더 들어요. 한 달 20개까지는 회수비가 무료라고 계산해요.</p>
+    <p class="hint" id="ret-hint">돌아온 물건은 판 돈을 돌려주고 회수비와 재입고비가 더 들어요. 한 달 20개까지는 회수비가 무료라고 계산해요.</p>
   </div>
 
   <div class="qa" data-part="service">
@@ -291,6 +299,24 @@
     </div>
     <label id="svc-wrap" for="in-svc"><div class="in big"><input id="in-svc" inputmode="numeric" placeholder="55,000" aria-label="한 달 서비스 이용료"><span>원</span></div><small>한 달 금액이에요. 부가세 포함.</small></label>
     <p class="hint">한 달 판매가 100만 원 이상인 달에 나간다고 알려진 요금이에요. 쿠팡 공식 공지에서 확인한 값은 아니에요. ‘매달 나가는 돈’에 이미 넣었다면 ‘넣지 않기’를 고르세요.</p>
+  </div>
+
+  <div class="qa" data-part="buy">
+    <p class="eye">더 정확하게</p>
+    <h2 class="q">물건값은 언제<br>통장에서 나가나요?</h2>
+    <div class="seg" id="seg-pay">
+      <label><input type="radio" name="pay" value="now">산 날 바로 <small>체크카드·계좌이체</small></label>
+      <label><input type="radio" name="pay" value="card">신용카드로 사요 <small>한 달 뒤 한 번에</small></label>
+    </div>
+    <label id="card-wrap" for="in-cardday" hidden>매달 카드값이 나가는 날<div class="in big"><input id="in-cardday" inputmode="numeric" placeholder="14"><span>일</span></div></label>
+    <p class="hint">카드로 사면 물건값이 늦게 나가서 그동안 통장이 넉넉해 보여요. 한 달 동안 산 값이 그다음 달 결제일에 한꺼번에 나간다고 계산해요.</p>
+  </div>
+
+  <div class="qa" data-part="ship">
+    <p class="eye">더 정확하게</p>
+    <h2 class="q">주문부터 배송 완료까지<br>며칠쯤 걸리나요?</h2>
+    <label for="in-ship"><div class="in big"><input id="in-ship" inputmode="numeric" placeholder="10" aria-label="주문부터 배송 완료까지 걸리는 날"><span>일</span></div></label>
+    <p class="hint">쿠팡은 배송이 끝나고 구매확정이 된 뒤에 정산해요. 배송이 길수록 판 돈이 늦게 들어와요. 배송 완료 7일 뒤에 구매확정된다고 계산해요.</p>
   </div>
 
   <div id="pcards"></div>
