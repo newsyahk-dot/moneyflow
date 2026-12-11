@@ -25,8 +25,13 @@ await go(p,'cal');await shot(p,'cal-ex');ok(await over(p)<=0,'달력 화면이 �
  const chk=await E(p,'(()=>{const ev=calEvents(),r=R.now;const si=ev.filter(e=>e.k==="in").reduce((a,e)=>a+e.amt,0),ri=r.inn.reduce((a,v)=>a+(v>=5000?v:0),0);const so=-ev.filter(e=>e.k==="out").reduce((a,e)=>a+e.amt,0);let ro=r.stockOut.reduce((a,v)=>a+v,0)+r.taxes.reduce((a,x)=>a+x[1],0)+r.svcPaid;for(let t=0;t<H;t++)if(dayOf(t).getDate()===25)ro+=R.fixed;return [Math.round(si),Math.round(ri),Math.round(so),Math.round(ro),Math.round(R.start+si-so),Math.round(r.end)]})()');
  console.log('     합계 대조 [들어옴 달력,계산 / 나감 달력,계산 / 시작+들어옴−나감, 6개월 뒤 통장]:',JSON.stringify(chk));
  ok(chk[0]===chk[1],'달력의 들어오는 돈 합 = 계산의 정산 합');ok(chk[2]===chk[3],'달력의 나가는 돈 합 = 계산의 지출 합');ok(Math.abs(chk[4]-chk[5])<=2,'시작 통장 + 들어온 돈 − 나간 돈 = 6개월 뒤 통장')}
-// 주정산이면 한 주씩 묶는다
-await E(p,'EXS.settle="cp_week";recalc(true)');await go(p,'cal');{const n=await p.evaluate(()=>[...document.querySelectorAll('#cal-out .ev.k-in')].length);const lab=await p.evaluate(()=>document.querySelector('#cal-out .ev.k-in .l').textContent);console.log('     주정산 정산 줄',n,lab);ok(n<=30&&/이 주 합계/.test(lab),'날마다 들어오는 정산은 한 주씩 묶는다')}
+// 주정산: 주마다 한 번(70%)과 달마다 한 번(30%) 들어온다. 판 날에서 3주 넘게 지나서 들어온다
+await E(p,'EXS.settle="cp_week";recalc(true)');await go(p,'cal');{const n=await p.evaluate(()=>[...document.querySelectorAll('#cal-out .ev.k-in')].length);
+ const d=JSON.parse(await E(p,'JSON.stringify([payDay(0,"weekly"),payDay(0,"final"),payDay(0,"monthly"),dayOf(payDay(0,"weekly")).getDay(),dayOf(payDay(0,"final")).getDate()])'));
+ console.log('     주정산 정산 줄',n,'| 오늘 판 것: 70%는',d[0],'일 뒤, 30%는',d[1],'일 뒤 (월정산이면',d[2],'일 뒤)');
+ ok(n>=26&&n<=40,'주정산은 주마다 들어와서 6개월에 서른 줄쯤이다');ok(d[0]>=24&&d[0]<=36,'주정산 70%는 판 날에서 4~5주 뒤(구매확정 9일 + 주 마감 + 15영업일)');ok(d[1]>d[0]&&d[1]>=45&&d[4]<=3,'주정산 30%는 다다음 달 초');ok(d[3]>=1&&d[3]<=5,'들어오는 날은 평일이다')}
+// 빠른정산은 날마다 들어오므로 한 주씩 묶는다
+await E(p,'EXS.settle="cp_fast";recalc(true)');await go(p,'cal');{const n=await p.evaluate(()=>[...document.querySelectorAll('#cal-out .ev.k-in')].length);const lab=await p.evaluate(()=>document.querySelector('#cal-out .ev.k-in .l').textContent);console.log('     빠른정산 정산 줄',n,lab);ok(n<=40&&/이 주 합계/.test(lab),'날마다 들어오는 정산은 한 주씩 묶는다')}
 await E(p,'EXS.settle="cp_month";recalc(true)');
 // 달력 파일
 await go(p,'cal');{const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#btn-ics')]);const path=await dl.path();const raw=fs.readFileSync(path);const txt=raw.toString('utf8');
