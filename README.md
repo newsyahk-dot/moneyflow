@@ -84,6 +84,7 @@ node tests/e2e/input.cjs          # 자료 넣기 세 장과 ‘더 정확하게
 node tests/e2e/pay.cjs            # 정산 현황 파일의 지급 예정 금액이 계산·달력에 그대로 들어가는지(서버 없이 돈다)
 node tests/e2e/back.cjs           # 다시 왔을 때(기억한 자료·잔액만 고치기·지난 예측 비교)와 달력·달력 파일(서버 없이 돈다)
 node tests/e2e/mode.cjs           # 사입/구매대행 방식 고르기: 방식마다 계산이 달라지는지, 통장 돈이 맞는지(서버 없이 돈다)
+node tests/e2e/spend.cjs          # 지금 얼마까지 써도 되나요: 금액이 맞는지, 그만큼 꺼내고 다시 계산하면 남겨 둘 돈이 남는지(서버 없이 돈다)
 
 # 실제 AI 로 한 바퀴 (돈이 든다: 8번 호출에 6원쯤. 호출 상한 16번)
 MF_TEST_KEY=<열쇠가 든 환경변수 값> node tests/e2e/real-server.mjs . 8790 16 &
