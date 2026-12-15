@@ -1,11 +1,13 @@
 /* 돈 흐름 진단 — 서버 (Cloudflare Worker).
  *
- * 하는 일은 하나예요. 화면이 보낸 "계산 결과와 질문"을 AI에게 대신 물어 주고 답을 돌려줘요.
+ * 하는 일은 둘이에요. 화면이 보낸 "계산 결과와 질문"을 AI에게 대신 물어 주고 답을 돌려줘요. 그리고 사람이 '의견 보내기'에 적은 글을 받아 둬요.
  * AI 열쇠는 Cloudflare 의 Secret(ANTHROPIC_API_KEY)에만 있어요. 응답·오류·기록 어디에도 싣지 않아요.
  *
  *   GET  /api/ai     → { ok, ai, v }  AI 를 쓸 수 있는지만 알려 줘요
  *   POST /api/ai     → { content, stop }  한 번에 한 걸음. 다시 계산하는 도구는 화면(브라우저)이 돌려요
  *   GET  /api/usage?k=  → 날짜별 횟수와 쓴 돈(추정). Secret USAGE_KEY 가 없거나 다르면 404
+ *   POST /api/feedback  → { ok }  '의견 보내기'에 적은 글과 고른 답을 저장해요
+ *   GET  /api/feedback  → 받은 의견 목록. 요청 머리의 x-key 가 Secret USAGE_KEY 와 같을 때만. 아니면 404
  *
  * 지키는 것:
  *   - 규칙 글과 도구 설명은 서버가 갖고 있어요(src/ai-parts.js). 화면은 자료와 질문만 보낼 수 있어요.
@@ -13,6 +15,7 @@
  *   - 한 주소(IP)가 1분에 보낼 수 있는 횟수, 하루에 보낼 수 있는 횟수, 사이트 전체의 하루 횟수와 하루 비용에 상한이 있어요.
  *   - 받은 자료와 질문, AI 의 답은 저장하지도 기록(log)하지도 않아요. 남기는 것은 날짜별 횟수와 쓴 돈(추정)뿐이에요.
  *     하루 횟수를 세려고 접속 주소(IP)를 알아볼 수 없게 바꾼 값을 그날 하루만 갖고 있다가 날이 바뀌면 지워요.
+ *   - 저장하는 글은 하나뿐이에요: 사람이 '의견 보내기'에 직접 적어 보낸 글과 고른 답, 받은 시각. 접속 주소는 함께 저장하지 않아요.
  *
  * 그 밖의 경로는 정적 파일(public/)로 넘겨요.
  */
@@ -26,6 +29,8 @@ const MAX_TOKENS = 4000;               // 생각하는 분량도 여기에 들�
 const PRICE = { input: 0.10, output: 0.50, cacheRead: 0.01, cacheWrite: 0.125 };
 
 const MODES = ["chat", "read", "look"];
+// 의견 보내기에서 고를 수 있는 답. 여기에 없는 값은 빈칸으로 받는다
+const FB_CHOICES = { kind: ["stock", "agent", "both", "none"], fit: ["yes", "unsure", "no"], pay: ["no", "free", "5k", "10k", "20k"] };
 const BLOCK_TYPES = ["thinking", "redacted_thinking", "text", "tool_use"];
 
 function json(body, status = 200) {
@@ -95,6 +100,27 @@ export function costMicro(usage) {
 
 function limiter(env) { return env.LIMITER.get(env.LIMITER.idFromName("all")); }
 
+// 다른 사이트의 화면이 이 주소를 부르는 것을 막는다
+function sameOrigin(request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  let host = "";
+  try { host = new URL(origin).host; } catch (e) { host = ""; }
+  return host === new URL(request.url).host;
+}
+
+// 의견 보내기: 화면이 보낸 것을 믿지 않고 확인해서 저장할 모양으로 만든다. 통과하지 못하면 { error }.
+export function buildFeedback(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "bad_request" };
+  if (typeof body.text !== "string") return { error: "bad_request" };
+  // 줄바꿈 말고 보이지 않는 제어 글자는 지우고, 빈 줄이 길게 이어지면 줄인다
+  const text = body.text.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  if (text.length < 2) return { error: "bad_request" };
+  if (text.length > LIMITS.fbText) return { error: "too_large" };
+  const pick = (k) => (FB_CHOICES[k].includes(body[k]) ? body[k] : "");
+  return { item: { text, kind: pick("kind"), fit: pick("fit"), pay: pick("pay") } };
+}
+
 async function ask(env, built) {
   const client = new Anthropic({
     apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 40_000,
@@ -116,9 +142,7 @@ async function ai(request, env, ctx, now) {
   const on = !!env.ANTHROPIC_API_KEY && env.AI_OFF !== "1" && !!env.LIMITER;
   if (request.method === "GET") return json({ ok: true, ai: on, v: VERSION });
   if (request.method !== "POST") return fail("method", 405);
-  // 다른 사이트의 화면이 이 주소를 부르는 것을 막는다
-  const origin = request.headers.get("origin");
-  if (origin) { let host = ""; try { host = new URL(origin).host; } catch (e) { host = ""; } if (host !== new URL(request.url).host) return fail("origin", 403); }
+  if (!sameOrigin(request)) return fail("origin", 403);
   if (!(request.headers.get("content-type") || "").includes("application/json")) return fail("bad_request", 400);
   if (!on) return fail("ai_off", 503);
   if (Number(request.headers.get("content-length") || 0) > LIMITS.body) return fail("too_large", 413);
@@ -174,6 +198,38 @@ async function usage(url, env) {
   try { return json(await (await limiter(env).fetch("https://limiter/days")).json()); } catch (e) { return fail("server", 502); }
 }
 
+async function feedback(request, env, now) {
+  if (!env.LIMITER) return fail("off", 503);
+  if (request.method === "GET") { // 읽기는 열쇠가 맞을 때만. 열쇠는 주소가 아니라 요청 머리로 받는다(주소에 남지 않게)
+    if (!env.USAGE_KEY || !sameKey(request.headers.get("x-key") || "", env.USAGE_KEY)) return fail("not_found", 404);
+    try { return json(await (await limiter(env).fetch("https://limiter/fb-list")).json()); } catch (e) { return fail("server", 502); }
+  }
+  if (request.method !== "POST") return fail("method", 405);
+  if (!sameOrigin(request)) return fail("origin", 403);
+  if (!(request.headers.get("content-type") || "").includes("application/json")) return fail("bad_request", 400);
+  if (Number(request.headers.get("content-length") || 0) > LIMITS.fbBody) return fail("too_large", 413);
+  let raw = "";
+  try { raw = await request.text(); } catch (e) { return fail("bad_request", 400); }
+  if (new TextEncoder().encode(raw).length > LIMITS.fbBody) return fail("too_large", 413);
+  let body = null;
+  try { body = JSON.parse(raw); } catch (e) { return fail("bad_request", 400); }
+  const built = buildFeedback(body);
+  if (built.error) return fail(built.error, built.error === "too_large" ? 413 : 400);
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  if (env.PER_MINUTE) {
+    try { const r = await env.PER_MINUTE.limit({ key: "fb|" + ip }); if (!r.success) return fail("rate_limited", 429); } catch (e) { /* 세지 못하면 하루 상한에 맡긴다 */ }
+  }
+  let put;
+  try {
+    const res = await limiter(env).fetch("https://limiter/fb-put", { method: "POST", body: JSON.stringify({
+      day: kstDay(now), ip, at: now.toISOString().slice(0, 16) + "Z", v: VERSION, item: built.item,
+      ipCalls: LIMITS.fbIpDaily, calls: LIMITS.fbDaily, total: LIMITS.fbTotal }) });
+    put = await res.json();
+  } catch (e) { return fail("server", 502); }
+  if (!put || !put.ok) return fail(put && put.why === "ip" ? "ip_cap" : put && put.why === "full" ? "full" : "day_cap", 429);
+  return json({ ok: true });
+}
+
 async function withNotFoundPage(request, env) {
   const res = await env.ASSETS.fetch(request);
   if (res.status !== 404 || request.method !== "GET") return res;
@@ -189,6 +245,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/ai") return ai(request, env, ctx, new Date());
     if (url.pathname === "/api/usage") return request.method === "GET" ? usage(url, env) : fail("method", 405);
+    if (url.pathname === "/api/feedback") return feedback(request, env, new Date());
     if (url.pathname.startsWith("/api/")) return fail("not_found", 404);
     return withNotFoundPage(request, env);
   }
@@ -199,7 +256,10 @@ export default {
  *   salt             → 오늘의 임의 값. 접속 주소를 알아볼 수 없게 바꿀 때 섞는다. 날이 바뀌면 새로 만든다
  *   ip|<바꾼 값>      → 그 주소의 오늘 횟수. 날이 바뀌면 모두 지운다
  *   d|YYYYMMDD       → { n: 횟수, micro: 쓴 돈(100만분의 1달러) }  최근 60일만 둔다
- * 자료, 질문, 답, 원래 접속 주소는 여기에 오지 않거나 남지 않는다.
+ *   ip|f|<바꾼 값>    → 그 주소가 오늘 의견을 보낸 횟수. 날이 바뀌면 모두 지운다
+ *   fd|YYYYMMDD      → 그날 받은 의견 수. 최근 60일만 둔다
+ *   f|<받은 순서>     → 의견 하나 { at: 받은 시각(분까지), v: 화면 버전, text, kind, fit, pay }
+ * AI 에게 보낸 자료, 질문, 답, 원래 접속 주소는 여기에 오지 않거나 남지 않는다. 글로 남는 것은 사람이 '의견 보내기'에 직접 적은 것뿐이다.
  */
 export class Limiter {
   constructor(state) { this.state = state; }
@@ -208,8 +268,10 @@ export class Limiter {
     if ((await s.get("today")) === day) return;
     const old = await s.list({ prefix: "ip|" });
     if (old.size) await s.delete([...old.keys()]);
-    const days = [...(await s.list({ prefix: "d|" })).keys()].sort();
-    if (days.length > 60) await s.delete(days.slice(0, days.length - 60));
+    for (const prefix of ["d|", "fd|"]) {
+      const days = [...(await s.list({ prefix })).keys()].sort();
+      if (days.length > 60) await s.delete(days.slice(0, days.length - 60));
+    }
     const salt = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
     await s.put({ today: day, salt });
   }
@@ -220,10 +282,28 @@ export class Limiter {
       for (const [k, v] of await s.list({ prefix: "d|" })) out[k.slice(2)] = { calls: v.n, usd: Math.round(v.micro / 100) / 10000 };
       return Response.json(out);
     }
+    if (op === "/fb-list") { // 받은 의견, 새것부터 300개까지
+      const all = [...(await s.list({ prefix: "f|" })).values()].reverse();
+      return Response.json({ total: all.length, items: all.slice(0, 300) });
+    }
     let q = null;
     try { q = await request.json(); } catch (e) { q = null; }
     if (!q || !/^\d{8}$/.test(q.day || "")) return new Response(null, { status: 400 });
     await this.roll(q.day);
+    if (op === "/fb-put") {
+      const data = new TextEncoder().encode((await s.get("salt")) + "|" + String(q.ip || ""));
+      const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+      const ipKey = "ip|f|" + hash, dayKey = "fd|" + q.day, got = await s.get([ipKey, dayKey]);
+      const mine = got.get(ipKey) || 0, today = got.get(dayKey) || 0;
+      if (mine >= q.ipCalls) return Response.json({ ok: false, why: "ip" });
+      if (today >= q.calls) return Response.json({ ok: false, why: "day" });
+      if ((await s.list({ prefix: "f|" })).size >= q.total) return Response.json({ ok: false, why: "full" });
+      const i = q.item || {}, rand = [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      // 주소는 넣지 않는다. 받은 순서대로 읽히게 시각을 열쇠 앞에 둔다
+      await s.put({ ["f|" + String(Date.now()).padStart(14, "0") + "|" + rand]: { at: String(q.at || ""), v: String(q.v || ""), text: String(i.text || ""), kind: String(i.kind || ""), fit: String(i.fit || ""), pay: String(i.pay || "") },
+        [ipKey]: mine + 1, [dayKey]: today + 1 });
+      return Response.json({ ok: true });
+    }
     const key = "d|" + q.day;
     if (op === "/spend") {
       const tot = (await s.get(key)) || { n: 0, micro: 0 };

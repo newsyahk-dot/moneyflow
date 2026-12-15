@@ -70,7 +70,7 @@ ${fonts.filter((l) => l.includes("stylesheet")).join("\n")}
 </head>
 <body>
 ${body}
-<p class="fine sitefoot"><a href="/privacy">개인정보와 자료 안내</a></p>
+<p class="fine sitefoot"><a href="/intro">도구 소개</a> · <a href="/feedback">의견 보내기</a> · <a href="/privacy">개인정보와 자료 안내</a></p>
 <script src="/vendor/xlsx.full.min.js"></script>
 <script src="/app.js"></script>
 </body>

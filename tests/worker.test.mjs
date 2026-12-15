@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import worker, { Limiter, buildMessages, costMicro, kstDay } from "../src/worker.js";
+import worker, { Limiter, buildMessages, buildFeedback, costMicro, kstDay } from "../src/worker.js";
 import { LIMITS, VERSION } from "../src/limits.js";
 import { RULES, TOOLS } from "../src/ai-parts.js";
 
@@ -240,6 +240,81 @@ test("사용량 보기: 열쇠가 맞을 때만", async () => {
   assert.equal(none.status, 404);
   const ok = await worker.fetch(new Request("https://moneyflow.test/api/usage?k=long-secret-value"), e, null);
   assert.deepEqual(await ok.json(), { [kstDay(new Date())]: { calls: 1, usd: 0.0004 } });
+});
+
+/* ── 의견 보내기 ── */
+const fbPost = (body, headers = {}) => new Request("https://moneyflow.test/api/feedback", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.7", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
+const fbCall = async (e, body, headers) => { const res = await worker.fetch(fbPost(body, headers), e, null); return { status: res.status, j: await res.json() }; };
+
+test("의견: 모양을 확인하고, 고를 수 없는 답은 빈칸으로 받는다", () => {
+  assert.deepEqual(buildFeedback({ text: "  주문 수량 칸이 헷갈려요\r\n\n\n\n다시 봐 주세요\u0000 ", kind: "agent", fit: "no", pay: "5k" }),
+    { item: { text: "주문 수량 칸이 헷갈려요\n\n다시 봐 주세요", kind: "agent", fit: "no", pay: "5k" } });
+  assert.deepEqual(buildFeedback({ text: "좋아요", kind: "<script>", fit: 3, pay: "100k", extra: "x" }).item, { text: "좋아요", kind: "", fit: "", pay: "" });
+  for (const bad of [null, [], "글", {}, { text: 3 }, { text: " " }, { text: "a" }]) assert.equal(buildFeedback(bad).error, "bad_request", JSON.stringify(bad));
+  assert.equal(buildFeedback({ text: "가".repeat(LIMITS.fbText + 1) }).error, "too_large");
+  assert.ok(buildFeedback({ text: "가".repeat(LIMITS.fbText) }).item);
+});
+
+test("의견: 받은 글과 고른 답, 시각만 저장한다. 접속 주소는 남지 않는다", async () => {
+  const e = env({ ANTHROPIC_API_KEY: "" }), store = e.LIMITER.storage; // AI 가 꺼져 있어도 의견은 받는다
+  const r = await fbCall(e, { text: "칸을 잘못 읽었어요", kind: "stock", fit: "no", pay: "free" });
+  assert.deepEqual(r, { status: 200, j: { ok: true } });
+  const saved = [...store.m].filter(([k]) => k.startsWith("f|"));
+  assert.equal(saved.length, 1);
+  assert.deepEqual(Object.keys(saved[0][1]).sort(), ["at", "fit", "kind", "pay", "text", "v"]);
+  assert.equal(saved[0][1].text, "칸을 잘못 읽었어요");
+  assert.equal(saved[0][1].v, VERSION);
+  assert.match(saved[0][1].at, /^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/, "시각은 분까지만");
+  assert.equal(JSON.stringify([...store.m]).includes("203.0.113.7"), false, "접속 주소 원문은 어디에도 없다");
+  assert.equal([...store.m.keys()].filter((k) => k.startsWith("ip|f|")).length, 1, "하루 횟수를 세는 바꾼 값만 있다");
+  // 다음 날이 되면 주소 값은 지워지고 의견은 남는다
+  await e.LIMITER.get().fetch("https://limiter/take", { method: "POST", body: JSON.stringify({ day: "20991231", ip: "198.51.100.1", calls: 5, usd: 1, ipCalls: 5 }) });
+  assert.equal([...store.m.keys()].filter((k) => k.startsWith("ip|f|")).length, 0);
+  assert.equal([...store.m.keys()].filter((k) => k.startsWith("f|")).length, 1);
+});
+
+test("의견: 다른 사이트에서 부르거나 모양이 다르거나 너무 크면 저장하지 않는다", async () => {
+  const e = env(), store = e.LIMITER.storage, n = () => [...store.m.keys()].filter((k) => k.startsWith("f|")).length;
+  assert.equal((await fbCall(e, { text: "다른 사이트" }, { origin: "https://evil.example" })).status, 403);
+  assert.equal((await fbCall(e, { text: "글" }, { "content-type": "text/plain" })).status, 400);
+  assert.equal((await fbCall(e, "{깨진", {})).status, 400);
+  assert.equal((await fbCall(e, { text: "" })).status, 400);
+  assert.equal((await fbCall(e, { text: "가".repeat(LIMITS.fbText + 1) })).status, 413);
+  assert.equal((await fbCall(e, { text: "가".repeat(LIMITS.fbBody) })).status, 413);
+  assert.equal((await worker.fetch(new Request("https://moneyflow.test/api/feedback", { method: "PUT" }), e, null)).status, 405);
+  assert.equal(n(), 0);
+  assert.equal((await fbCall(e, { text: "같은 사이트" }, { origin: "https://moneyflow.test" })).status, 200);
+  assert.equal(n(), 1);
+});
+
+test("의견 상한: 한 주소의 하루 횟수, 전체 하루 횟수, 저장해 두는 수", async () => {
+  const e = env();
+  for (let i = 0; i < LIMITS.fbIpDaily; i++) assert.equal((await fbCall(e, { text: "의견 " + i })).status, 200);
+  assert.deepEqual(await fbCall(e, { text: "하나 더" }), { status: 429, j: { error: "ip_cap" } });
+  assert.equal((await fbCall(e, { text: "다른 주소" }, { "cf-connecting-ip": "198.51.100.9" })).status, 200);
+  // 전체 하루 횟수와 저장 수는 저장소에 직접 물어 본다
+  const lim = e.LIMITER.get(), put = async (ip, o) => (await lim.fetch("https://limiter/fb-put", { method: "POST", body: JSON.stringify({ day: kstDay(new Date()), ip, at: "x", v: "x", item: { text: "t" }, ipCalls: 99, calls: 99, total: 99, ...o }) })).json();
+  assert.deepEqual(await put("a", { calls: LIMITS.fbIpDaily + 1 }), { ok: false, why: "day" });
+  assert.deepEqual(await put("b", { total: LIMITS.fbIpDaily + 1 }), { ok: false, why: "full" });
+  assert.deepEqual(await put("c", {}), { ok: true });
+  const min = env({ PER_MINUTE: { limit: async () => ({ success: false }) } });
+  assert.deepEqual(await fbCall(min, { text: "너무 빨리" }), { status: 429, j: { error: "rate_limited" } });
+});
+
+test("의견 읽기: 열쇠가 요청 머리에 맞게 올 때만, 새것부터", async () => {
+  const e = env({ USAGE_KEY: "long-secret-value" });
+  await fbCall(e, { text: "첫 번째", kind: "stock" });
+  await new Promise((r) => setTimeout(r, 3));
+  await fbCall(e, { text: "두 번째", pay: "10k" });
+  const get = (headers, en = e) => worker.fetch(new Request("https://moneyflow.test/api/feedback", { headers }), en, null);
+  assert.equal((await get({})).status, 404);
+  assert.equal((await get({ "x-key": "wrong" })).status, 404);
+  assert.equal((await worker.fetch(new Request("https://moneyflow.test/api/feedback?k=long-secret-value"), e, null)).status, 404, "주소에 적은 열쇠는 받지 않는다");
+  assert.equal((await get({ "x-key": "long-secret-value" }, env())).status, 404, "열쇠를 정해 두지 않았으면 아무도 못 읽는다");
+  const ok = await (await get({ "x-key": "long-secret-value" })).json();
+  assert.equal(ok.total, 2);
+  assert.deepEqual(ok.items.map((x) => x.text), ["두 번째", "첫 번째"]);
+  assert.equal(ok.items[0].pay, "10k");
 });
 
 test("그 밖의 주소: /api/ 아래 모르는 주소는 404, 나머지는 정적 파일", async () => {

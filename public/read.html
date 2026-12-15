@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>받은 의견 · 돈 흐름 진단</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<main>
+<p class="brand"><a href="/">돈 흐름 진단</a><span class="chip">만든 사람용</span></p>
+<h1>받은 의견</h1>
+<p class="lede">Cloudflare 에 정해 둔 열쇠(USAGE_KEY)를 넣으면 받은 의견이 나와요. 열쇠는 이 화면에 저장하지 않아요.</p>
+
+<form id="rd" novalidate>
+  <label class="t" for="rd-key">열쇠</label>
+  <input class="key" id="rd-key" type="password" autocomplete="off" spellcheck="false">
+  <div class="cta"><button class="go" id="rd-go" type="submit">불러오기</button></div>
+  <p class="status" id="rd-status" role="status" aria-live="polite"></p>
+</form>
+
+<div id="rd-out" hidden>
+  <h2 id="rd-total"></h2>
+  <div class="tally" id="rd-tally"></div>
+  <div id="rd-list"></div>
+</div>
+
+<p class="foot"><a href="/">돈 흐름 진단</a><a href="/intro">도구 소개</a><a href="/feedback">의견 보내기</a></p>
+</main>
+<script src="/read.js"></script>
+</body>
+</html>

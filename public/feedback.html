@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>의견 보내기 · 돈 흐름 진단</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<main>
+<p class="brand"><a href="/">돈 흐름 진단</a><span class="chip">시험 중</span></p>
+
+<div id="form-wrap">
+<h1>써 보니<br>어땠나요?</h1>
+<p class="lede">막힌 곳이나 틀린 곳을 알려 주시면 고치는 데 써요. 글만 적어도 돼요.</p>
+
+<form id="fb" novalidate>
+  <label class="t" for="fb-text" style="margin-top:26px">하고 싶은 말</label>
+  <textarea id="fb-text" maxlength="1000" placeholder="어디서 막혔는지, 결과가 실제와 어떻게 달랐는지, 무엇이 있으면 쓰겠는지 편하게 적어 주세요."></textarea>
+  <p class="count" id="fb-count" aria-live="off">0 / 1,000자</p>
+
+  <fieldset>
+    <legend>어떻게 파시나요?<small>안 골라도 돼요</small></legend>
+    <div class="seg">
+      <label><input type="radio" name="kind" value="stock">미리 사 두고 팔아요</label>
+      <label><input type="radio" name="kind" value="agent">주문이 오면 사요</label>
+      <label><input type="radio" name="kind" value="both">둘 다 해요</label>
+      <label><input type="radio" name="kind" value="none">판매자가 아니에요</label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>결과가 내 가게와 맞았나요?<small>안 골라도 돼요</small></legend>
+    <div class="seg">
+      <label><input type="radio" name="fit" value="yes">맞는 편이에요</label>
+      <label><input type="radio" name="fit" value="unsure">잘 모르겠어요</label>
+      <label><input type="radio" name="fit" value="no">안 맞아요</label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>한 달에 얼마면 쓰시겠어요?<small>안 골라도 돼요</small></legend>
+    <div class="seg">
+      <label><input type="radio" name="pay" value="no">안 쓸 것 같아요</label>
+      <label><input type="radio" name="pay" value="free">무료일 때만요</label>
+      <label><input type="radio" name="pay" value="5k">5천 원</label>
+      <label><input type="radio" name="pay" value="10k">1만 원</label>
+      <label><input type="radio" name="pay" value="20k">2만 원 넘게도요</label>
+    </div>
+  </fieldset>
+
+  <p class="note">이름, 연락처, 가게 이름은 적지 말아 주세요. 적은 글과 고른 답은 이 사이트의 서버에 저장되고, 이 도구를 만든 사람만 읽어요. 누가 보냈는지는 저장하지 않아서, 보낸 뒤에 따로 찾아 지워 드릴 수 없어요.</p>
+
+  <div class="cta"><button class="go" id="fb-send" type="submit">보내기</button></div>
+  <p class="status" id="fb-status" role="status" aria-live="polite"></p>
+</form>
+</div>
+
+<div class="done" id="fb-done" hidden tabindex="-1">
+  <b>잘 받았어요. 고마워요.</b>
+  <p class="sub">보내 주신 글은 도구를 고치는 데 써요. 답장은 드리지 못해요.</p>
+  <a class="also" href="/">돈 흐름 진단으로 돌아가기 ›</a>
+</div>
+
+<p class="foot"><a href="/">돈 흐름 진단</a><a href="/intro">도구 소개</a><a href="/privacy">개인정보와 자료 안내</a></p>
+</main>
+<script src="/feedback.js"></script>
+</body>
+</html>

@@ -50,3 +50,30 @@ test("안내 페이지가 서버가 실제로 하는 일과 맞는다", () => {
   assert.ok(!/console\.error\([^)]*(text|body|pack|messages|content)/.test(worker));
   assert.ok(privacy.includes("그날 하루만") && worker.includes('prefix: "ip|"'), "주소 값은 하루만 둔다");
 });
+
+test("의견 보내기: 안내에 적은 대로만 받고, 계산 화면은 여전히 AI 주소로만 보낸다", () => {
+  const privacy = read("public/privacy.html"), worker = read("src/worker.js"), fb = read("public/feedback.js"), page = read("public/feedback.html");
+  assert.ok(privacy.includes("의견을 보낼 때") && privacy.includes("적은 글이 이 사이트의 서버에 저장돼요") && privacy.includes("누가 보냈는지는 저장하지 않아요"));
+  assert.ok(page.includes("이름, 연락처, 가게 이름은 적지 말아 주세요"), "보내기 전에 알려 준다");
+  assert.ok(!/type="(email|tel)"/.test(page) && !/name="(name|email|phone|tel)"/.test(page), "이름·연락처 칸이 없다");
+  // 의견 화면은 적은 글과 고른 답만 보낸다: 브라우저에 남긴 계산 자료를 읽지 않는다
+  assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie/.test(fb));
+  assert.equal((fb.match(/fetch\(/g) || []).length, 1);
+  assert.ok(fb.includes('"/api/feedback"'));
+  // 저장소에 글로 남는 열쇠는 의견(f|)뿐이고, 주소는 넣지 않는다
+  assert.ok(/"f\|" \+ String\(Date\.now\(\)\)/.test(worker) && !/f\|[^\n]*\bip\b\s*[,}]/.test(worker.split("fb-put")[2] || ""), "의견에는 주소를 넣지 않는다");
+  // 읽기 열쇠는 주소(쿼리)가 아니라 요청 머리로만 받는다
+  assert.ok(worker.includes('request.headers.get("x-key")'));
+  for (const f of ["public/intro.html", "public/feedback.html", "public/read.html"]) {
+    const h = read(f);
+    assert.ok(!/<script(?![^>]*src=)/.test(h), f + " 에 인라인 스크립트가 없다(보안 정책이 막는다)");
+    assert.ok(h.includes('name="robots" content="noindex"'), f);
+    assert.ok(!/claude|anthropic|haiku/i.test(h), f + " 에 AI 회사·모델 이름이 없다");
+  }
+});
+
+test("안내 한 장: 확인하지 못한 것을 숨기지 않는다", () => {
+  const intro = read("public/intro.html");
+  for (const must of ["아직 시험 중이에요", "예측이 아니라 계산이에요", "정산일과 세금은 어림이에요", "추천하지 않아요", "이 브라우저 안에서만 읽어요", "예시 화면 · 지어낸 가게"]) assert.ok(intro.includes(must), must);
+  assert.ok(!/\d+\s*(명|곳|개 업체)이?\s*(쓰|사용|이용)/.test(intro), "쓰는 사람 수를 지어내지 않는다");
+});

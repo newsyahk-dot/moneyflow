@@ -85,6 +85,7 @@ node tests/e2e/pay.cjs            # 정산 현황 파일의 지급 예정 금액
 node tests/e2e/back.cjs           # 다시 왔을 때(기억한 자료·잔액만 고치기·지난 예측 비교)와 달력·달력 파일(서버 없이 돈다)
 node tests/e2e/mode.cjs           # 사입/구매대행 방식 고르기: 방식마다 계산이 달라지는지, 통장 돈이 맞는지(서버 없이 돈다)
 node tests/e2e/spend.cjs          # 지금 얼마까지 써도 되나요: 정산이 2주 늦어져도 버티는 금액인지, 주문 수량·재고가 비면 금액을 말하지 않는지(서버 없이 돈다)
+node tests/e2e/pages.cjs          # 안내 한 장·의견 보내기·받은 의견 읽기. wrangler dev 에 --var USAGE_KEY:local-read-key 를 더 붙여 띄운 뒤 돌린다
 
 # 실제 AI 로 한 바퀴 (돈이 든다: 8번 호출에 6원쯤. 호출 상한 16번)
 MF_TEST_KEY=<열쇠가 든 환경변수 값> node tests/e2e/real-server.mjs . 8790 16 &
@@ -92,6 +93,19 @@ node tests/e2e/real.cjs
 ```
 
 `tests/files/` 의 엑셀은 모두 지어낸 시험 파일이다. 정산 현황 파일(`r-pay*.xlsx`)은 `node tests/e2e/mkpay.cjs` 로 만든 것이고, **실제 쿠팡 양식을 보고 만든 것이 아니다**(칸 이름은 추측). 나머지 세 개도 지어낸 시험 파일이다(이름·전화번호도 지어낸 것). **실제 정산 파일은 저장소에 넣지 않는다** — `.gitignore` 가 `*.xlsx`·`*.csv` 를 막는다.
+
+## 안내 한 장과 의견 받기
+
+| 주소 | 무엇 |
+|---|---|
+| `/intro` | 무엇을 해 주는 도구인지 한 장으로(`public/intro.html`). 판매자에게 보낼 때는 이 주소를 준다 |
+| `/feedback` | 써 본 사람이 의견을 적는 곳(`public/feedback.html`, `feedback.js`). 이름·연락처는 묻지 않는다 |
+| `/read` | 받은 의견을 읽는 곳(`public/read.html`, `read.js`). Cloudflare 의 Secret `USAGE_KEY` 를 넣어야 나온다 |
+
+- 의견은 서버의 저장소(Durable Object)에 `f|…` 열쇠로 남는다: 적은 글, 고른 답 세 가지, 받은 시각(분까지), 화면 버전. 접속 주소는 넣지 않는다.
+- 상한(`src/limits.js`): 글 1,000자, 한 주소 하루 5번, 사이트 전체 하루 200번, 모두 1,000건. 1,000건이 차면 더 받지 않는다(지우는 기능은 아직 없다).
+- 읽으려면 Cloudflare 대시보드 → 이 Worker → Settings → Variables and Secrets 에서 `USAGE_KEY` 를 Secret 으로 넣는다(길고 아무도 모르는 값). 값은 저장소·대화 어디에도 적지 않는다. 그 값을 `/read` 화면에 넣으면 목록이 나온다. 열쇠는 주소가 아니라 요청 머리(`x-key`)로만 보낸다.
+- 연락처를 받지 않으므로 답장은 못 한다. 대기 신청·판매로 이어 가려면 운영자 정보와 개인정보 처리 안내가 먼저 필요하다 — 지금은 넣지 않았다.
 
 ## 아직 확인하지 못한 것
 
