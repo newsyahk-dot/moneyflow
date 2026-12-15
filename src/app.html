@@ -294,6 +294,16 @@ h1.eye{font-family:var(--f);letter-spacing:-.01em;line-height:1.6}
 .crow:first-child{border-top:1px solid var(--line)}
 .crow .cn{min-width:0;display:flex;flex-direction:column;gap:3px;font-size:16.5px;font-weight:600;color:var(--ink);line-height:1.4}
 .crow .in{flex:0 0 auto;width:min(46%,10.5em)}
+.cblk{padding:16px 0 18px;border-bottom:1px solid var(--line)}
+.cblk:first-child{border-top:1px solid var(--line)}
+.cblk .cn{margin:0 0 10px;display:flex;flex-direction:column;gap:3px;font-size:16.5px;font-weight:600;color:var(--ink);line-height:1.4}
+.cblk .cn small{color:var(--sub);font-size:14px;font-weight:400}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cgrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cgrid label{gap:5px;font-size:13.5px;color:var(--sub);min-width:0}
+.cgrid .in{padding:0 10px;min-width:0}
+.cgrid .in input{min-width:0;padding:10px 0;font-size:16px}
+.cgrid .in span{margin-left:4px;font-size:13.5px}
 .rows.vals a .v{margin-left:auto;color:var(--sub);font-size:15px;font-weight:500;text-align:right;line-height:1.35}
 .pq{display:flex;flex-direction:column;gap:14px}
 .pq .in,.pq select{background:var(--soft)}
@@ -554,7 +564,7 @@ details.more[open] summary{color:var(--ink)}
 
   <div class="qa" data-part="costs">
     <p class="eye">물건값</p>
-    <h2 class="q">물건값을<br>적어 주세요</h2>
+    <h2 class="q" id="costs-q">물건값과 주문 수량을<br>적어 주세요</h2>
     <div class="fld"><span id="biz-l">물건을 사 오는 방식</span>
       <div class="seg" id="seg-biz" role="radiogroup" aria-labelledby="biz-l">
         <label><input type="radio" name="biz" value="stock">미리 사 둬요</label>
@@ -562,7 +572,6 @@ details.more[open] summary{color:var(--ink)}
       </div>
       <small id="biz-s"></small></div>
     <label class="fld" id="rate-wrap" for="in-rate" hidden>물건값이 판매가에서 차지하는 비율<div class="in big"><input id="in-rate" inputmode="decimal" placeholder="0"><span>%</span></div><small>해외에서 사는 값에 해외 배송비와 관세를 더해서요. 1만 원에 팔 때 7천 원이 들면 70이에요.</small></label>
-    <p class="fld" id="clist-l" style="margin-bottom:-6px">상품마다 한 개 물건값</p>
     <div class="clist" id="clist"></div>
     <p class="hint" id="cnote"></p>
     <a class="morelink" href="#tune" style="margin-top:0">더 정확하게 맞추기 ›</a>
@@ -1113,7 +1122,7 @@ const HAS={track:false,why:false,todo:false,orderTips:false,growthTips:false,dFe
 const part=(id,html)=>html?'<div class="part" data-part="'+id+'">'+html+'</div>':"";
 function renderSummary(){
   if(!R||R.empty){HAS.why=HAS.todo=false;$("sum").innerHTML=exNote()+emptyMsg();return}
-  const n=R.now,neg=n.min<0,mon=dayOf(n.mi).getMonth()+1,ag=R.B.agent,buyW=ag?"물건값":"재고 값",bz=ag?" · 구매대행으로 계산":"";
+  const n=R.now,neg=n.min<0,mon=dayOf(n.mi).getMonth()+1,ag=R.B.agent,buyW=ag?"물건값":"재고 값",bz=ag?" · 구매대행으로 계산":R.guess?" · 주문 수량을 어림한 계산":"";
   let h=exNote()+backNote()+'<article class="sheet" style="margin-top:'+(D.example?"14px":"0")+'"><header>'+who()+'</header>';
   /* 결론 */
   const profitSay=n.acc>=0?"6개월 동안 "+man(n.acc)+"이 남아요.":"6개월 동안 "+man(n.acc)+" 손해예요.";
@@ -1133,7 +1142,7 @@ function renderSummary(){
    else h+='<p class="eye">앞으로 6개월'+bz+'</p><p class="verdict">통장이 비는 날은<br><span class="good">없어요</span></p>'
      +hero("가장 적을 때도",n.min,"",md(n.mi))+'<div class="facts">'+(R.guess?"":row("지금 써도 되는 돈",man(spendInfo().sp),spendInfo().sp>0?"good":"caut"))+(R.buf>0?row("남겨 두기로 한 돈",man(R.buf)):"")+row("6개월 뒤 통장",man(n.end))+tax1+'</div>'+more(pl+fee+taxMore)}
   /* 주문 수량·재고를 비워 둔 채 나온 결과는 낙관적일 수 있다 */
-  if(R.guess)h+='<a class="morelink" href="#p'+(R.B.rows.findIndex(r=>r.ok&&r.guess)+1)+'">주문 수량과 재고를 적으면 더 정확해져요 ›</a>';
+  if(R.guess)h+='<a class="morelink" href="#costs">주문 수량과 재고를 적으면 더 정확해져요 ›</a>';
   h+='</div>';
   /* 그림 */
   let bt=-1,bv=0;for(let t=0;t<=n.mi;t++)if(n.stockOut[t]>bv){bv=n.stockOut[t];bt=t}
@@ -1293,7 +1302,7 @@ function inputUI(){
   /* 파는 방식에 따라 묻는 것이 달라진다 */
   {const ag=AGENT();document.querySelectorAll('input[name=biz]').forEach(r=>{r.checked=r.value===(ag?"agent":"stock")});
    $("biz-s").textContent=ag?"구매대행이에요. 재고 없이, 주문이 들어온 만큼만 산다고 계산해요.":"사입이에요. 한 번에 여러 개를 사 두고, 재고가 줄면 다시 주문한다고 계산해요.";
-   $("rate-wrap").hidden=!ag;$("clist").hidden=$("clist-l").hidden=ag;if(document.activeElement!==$("in-rate"))$("in-rate").value=c.agentRate||"";$("in-rate").parentElement.classList.toggle("need",ag&&!(parseFloat(c.agentRate)>0));
+   $("rate-wrap").hidden=!ag;$("clist").hidden=ag;$("costs-q").innerHTML=ag?"물건값을<br>적어 주세요":"물건값과 주문 수량을<br>적어 주세요";if(document.activeElement!==$("in-rate"))$("in-rate").value=c.agentRate||"";$("in-rate").parentElement.classList.toggle("need",ag&&!(parseFloat(c.agentRate)>0));
    $("dz-stock").hidden=ag;$("morefiles-sum").textContent=ag?"광고비·정산 파일도 있어요":"재고·광고비·정산 파일도 있어요";
    $("ret-hint").textContent=ag?"돌아온 물건은 판 돈을 돌려줘요. 이미 치른 물건값은 돌려받지 못한다고 계산해요.":"돌아온 물건은 판 돈을 돌려주고 회수비와 재입고비가 더 들어요. 한 달 20개까지는 회수비가 무료라고 계산해요.";
    const pm=c.payMode==="card"?"card":"now";document.querySelectorAll('input[name=pay]').forEach(r=>{r.checked=r.value===pm});$("card-wrap").hidden=pm!=="card";
@@ -1318,9 +1327,13 @@ function inputUI(){
     /* 글자를 치던 칸은 다시 그려도 그대로 둔다 */
     const box=$("pcards"),lst=$("clist"),act=document.activeElement,foc=act&&(box.contains(act)||lst.contains(act))?[act.closest("#clist")?lst:box,act.dataset.p,act.dataset.k]:null,n=B.rows.length;
     const lab=(t,html)=>html?'<label>'+t+html+'</label>':"";
-    /* 앞길의 한 장: 상품 이름 옆에 물건값 한 칸씩 */
-    lst.innerHTML=B.rows.map((r,i)=>{const x=cells(r,i);
-      return '<label class="crow" for="cc-'+i+'"><span class="cn">'+esc(r.name)+'<small>한 달 '+cm(r.units)+'개 · '+cm(r.price)+'원</small></span>'+x.cost.replace('<input ','<input id="cc-'+i+'" ').replace('placeholder=""','placeholder="0"')+'</label>'}).join("");
+    /* 앞길의 한 장: 상품마다 물건값, 한 번에 주문하는 수량, 지금 재고. 뒤의 둘을 비우면 한 달 치로 채우는데, 그러면 결과가 몇 배 넉넉하게 나올 수 있어서 여기서 같이 묻는다(받는 날은 결과를 거의 안 바꿔서 뒤에 둔다) */
+    const fld=(t,html)=>'<label><span>'+t+'</span>'+html+'</label>';
+    lst.innerHTML=B.rows.map((r,i)=>{const x=cells(r,i),st=r.stockFile==null;
+      return '<div class="cblk"><p class="cn">'+esc(r.name)+'<small>한 달 '+cm(r.units)+'개 · '+cm(r.price)+'원'+(st?'':' · 재고 '+cm(r.stockFile)+'개(파일)')+'</small></p><div class="cgrid'+(st?'':' two')+'">'
+        +fld("한 개 물건값",x.cost.replace('<input ','<input id="cc-'+i+'" ').replace('placeholder=""','placeholder="0"'))
+        +fld("한 번에 주문",x.qty.replace('<input ','<input id="cq-'+i+'" '))
+        +(st?fld("지금 재고",x.stock.replace('<input ','<input id="cs-'+i+'" ')):'')+'</div></div>'}).join("");
     /* 골라 들어가는 화면: 한 상품의 주문·재고 */
     box.innerHTML=B.rows.map((r,i)=>{const x=cells(r,i);
       return '<div class="qa" data-part="p'+(i+1)+'"><p class="eye">상품 '+(i+1)+' / '+n+'</p>'
@@ -1338,7 +1351,8 @@ function noteUI(){
   if(B.agent){const n=D.agg?D.agg.list.length:B.rows.length;$("pnote").textContent=$("cnote").textContent="상품 "+n+"개 모두 같은 비율로 계산해요. 대략 적어도 돼요.";return}
   const miss=B.rows.filter(r=>!r.ok).length;
   $("pnote").textContent=(miss?"물건값이 비어 있는 상품 "+miss+"개는 계산에서 빠져요. ":"")+"비워 둔 칸은 흐린 글씨의 값으로 계산해요."+(B.rest.n?" 나머지 "+B.rest.n+"개 상품(매출의 "+Math.round(B.rest.share*100)+"%)은 계산에서 빠져요.":"");
-  $("cnote").textContent="물건을 사 오는 값이에요. "+(miss?"비워 둔 상품 "+miss+"개는 계산에서 빠져요.":"비워 둔 상품은 계산에서 빠져요.")+(B.rest.n?" 많이 팔린 10개만 계산해요.":"");
+  {const g=B.rows.filter(r=>r.guess).length;
+   $("cnote").textContent=(miss?"물건값을 비워 둔 상품 "+miss+"개는 계산에서 빠져요. ":"")+(g?"주문 수량이나 재고를 비워 둔 상품 "+g+"개는 한 달 치로 계산해요. 그러면 결과가 실제보다 넉넉하게 나올 수 있어요.":"흐린 숫자는 비워 뒀을 때 쓰는 값이에요.")+(B.rest.n?" 많이 팔린 10개만 계산해요.":"")}
 }
 /* ── 돈이 들어오고 나가는 날 ── */
 const WD=["일","월","화","수","목","금","토"];
@@ -1392,8 +1406,8 @@ function renderSpend(){
   const out=$("sp-out");if(!out)return;
   if(!R||R.empty){out.innerHTML='<p class="say">자료 넣기에서 파일과 물건값을 먼저 넣어 주세요.</p>';return}
   const s=spendInfo(),B=R.B,day=md(s.mi),neg=R.now.min<0;
-  if(s.guess){const gi=B.rows.findIndex(r=>r.ok&&r.guess),n=B.rows.filter(r=>r.ok&&r.guess).length;
-    out.innerHTML='<p class="verdict">주문 수량과 재고를 적으면<br>알려 드려요</p><p class="say">상품 '+n+'개의 주문 수량이나 재고가 비어 있어요. 지금은 한 달 치씩 주문한다고 보고 계산해요.</p><p class="say">이대로 금액을 말하면 실제보다 몇 배 크게 나올 수 있어요.</p><a class="morelink" href="#p'+(gi+1)+'">주문 수량과 재고 적기 ›</a>';return}
+  if(s.guess){const n=B.rows.filter(r=>r.ok&&r.guess).length;
+    out.innerHTML='<p class="verdict">주문 수량과 재고를 적으면<br>알려 드려요</p><p class="say">상품 '+n+'개의 주문 수량이나 재고가 비어 있어요. 지금은 한 달 치씩 주문한다고 보고 계산해요.</p><p class="say">이대로 금액을 말하면 실제보다 몇 배 크게 나올 수 있어요.</p><a class="morelink" href="#costs">주문 수량과 재고 적기 ›</a>';return}
   const row=(a,b,cls)=>'<div'+(cls?' class="'+cls+'"':'')+'><small>'+a+'</small><strong>'+b+'</strong></div>';
   let h="";
   if(neg)h+='<p class="verdict">지금은 꺼내 쓸 돈이<br><span class="loss">없어요</span></p><p class="say">그대로 둬도 '+day+'에 통장이 '+man(s.min)+' 모자라요. 한 장 요약의 할 일을 먼저 보세요.</p>';
@@ -1933,9 +1947,9 @@ $("in-stor").addEventListener("blur",e=>{const v=e.target.value.replace(/[^0-9]/
 $("in-buf").addEventListener("blur",e=>{const v=e.target.value.replace(/[^0-9]/g,"");e.target.value=v?cm(+v):""});
 ["ptable","pcards","clist"].forEach(id=>$(id).addEventListener("input",e=>{const t=e.target,i=t.dataset.p;if(i==null||!R||!R.B)return;const name=R.B.rows[+i].name,c=cur();c.prod[name]=c.prod[name]||{};
   c.prod[name][t.dataset.k]=t.tagName==="SELECT"?t.value:t.value.replace(/[^0-9]/g,"");if(!D.example)save();recalc(false);
-  if(t.dataset.k==="cost"){document.querySelectorAll('#clist [data-p="'+i+'"][data-k="cost"],#pcards [data-p="'+i+'"][data-k="cost"]').forEach(o=>{if(o!==t)o.value=t.value;o.parentElement.classList.toggle("need",!num(t.value))});t.parentElement.classList.toggle("need",!num(t.value))}noteUI()}));
+  if(t.tagName==="INPUT"){const k=t.dataset.k,cost=k==="cost";document.querySelectorAll('#clist [data-p="'+i+'"][data-k="'+k+'"],#pcards [data-p="'+i+'"][data-k="'+k+'"]').forEach(o=>{if(o!==t)o.value=t.value;if(cost)o.parentElement.classList.toggle("need",!num(t.value))});if(cost)t.parentElement.classList.toggle("need",!num(t.value))}noteUI()}));
 ["ptable","pcards","clist"].forEach(id=>$(id).addEventListener("change",e=>{const t=e.target;if(t.tagName==="INPUT"){const v=t.value.replace(/[^0-9]/g,"");t.value=v?cm(+v):"";
-  if(t.dataset.k==="cost")document.querySelectorAll('#clist [data-p="'+t.dataset.p+'"][data-k="cost"],#pcards [data-p="'+t.dataset.p+'"][data-k="cost"]').forEach(o=>{o.value=t.value})}}));
+  document.querySelectorAll('#clist [data-p="'+t.dataset.p+'"][data-k="'+t.dataset.k+'"],#pcards [data-p="'+t.dataset.p+'"][data-k="'+t.dataset.k+'"]').forEach(o=>{o.value=t.value})}}));
 $("o-prod").addEventListener("change",e=>{const p=R.ps.find(q=>q.name===e.target.value);if(!p)return;O={name:p.name,qty:p.qty,t:nextBuy(p.name)};orderUI();renderOrder()});
 $("o-qty").addEventListener("input",e=>{if(!O)return;O.qty=num(e.target.value.replace(/[^0-9]/g,""));renderOrder()});
 $("o-qty").addEventListener("blur",e=>{const v=e.target.value.replace(/[^0-9]/g,"");e.target.value=v?cm(+v):""});

@@ -220,7 +220,7 @@
 
   <div class="qa" data-part="costs">
     <p class="eye">물건값</p>
-    <h2 class="q">물건값을<br>적어 주세요</h2>
+    <h2 class="q" id="costs-q">물건값과 주문 수량을<br>적어 주세요</h2>
     <div class="fld"><span id="biz-l">물건을 사 오는 방식</span>
       <div class="seg" id="seg-biz" role="radiogroup" aria-labelledby="biz-l">
         <label><input type="radio" name="biz" value="stock">미리 사 둬요</label>
@@ -228,7 +228,6 @@
       </div>
       <small id="biz-s"></small></div>
     <label class="fld" id="rate-wrap" for="in-rate" hidden>물건값이 판매가에서 차지하는 비율<div class="in big"><input id="in-rate" inputmode="decimal" placeholder="0"><span>%</span></div><small>해외에서 사는 값에 해외 배송비와 관세를 더해서요. 1만 원에 팔 때 7천 원이 들면 70이에요.</small></label>
-    <p class="fld" id="clist-l" style="margin-bottom:-6px">상품마다 한 개 물건값</p>
     <div class="clist" id="clist"></div>
     <p class="hint" id="cnote"></p>
     <a class="morelink" href="#tune" style="margin-top:0">더 정확하게 맞추기 ›</a>

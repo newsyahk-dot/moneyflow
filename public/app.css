@@ -289,6 +289,16 @@ h1.eye{font-family:var(--f);letter-spacing:-.01em;line-height:1.6}
 .crow:first-child{border-top:1px solid var(--line)}
 .crow .cn{min-width:0;display:flex;flex-direction:column;gap:3px;font-size:16.5px;font-weight:600;color:var(--ink);line-height:1.4}
 .crow .in{flex:0 0 auto;width:min(46%,10.5em)}
+.cblk{padding:16px 0 18px;border-bottom:1px solid var(--line)}
+.cblk:first-child{border-top:1px solid var(--line)}
+.cblk .cn{margin:0 0 10px;display:flex;flex-direction:column;gap:3px;font-size:16.5px;font-weight:600;color:var(--ink);line-height:1.4}
+.cblk .cn small{color:var(--sub);font-size:14px;font-weight:400}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cgrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cgrid label{gap:5px;font-size:13.5px;color:var(--sub);min-width:0}
+.cgrid .in{padding:0 10px;min-width:0}
+.cgrid .in input{min-width:0;padding:10px 0;font-size:16px}
+.cgrid .in span{margin-left:4px;font-size:13.5px}
 .rows.vals a .v{margin-left:auto;color:var(--sub);font-size:15px;font-weight:500;text-align:right;line-height:1.35}
 .pq{display:flex;flex-direction:column;gap:14px}
 .pq .in,.pq select{background:var(--soft)}

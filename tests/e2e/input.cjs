@@ -32,9 +32,13 @@ for(const [tag,w,scheme] of [['m',390,'light'],['s',320,'light'],['d',1000,'ligh
  await p.click('#nav-next');await p.waitForTimeout(350);r=await st();line(r);ok(r.cur==='costs','costs 아님');await shot('f-costs-empty');
  const n=await p.evaluate(()=>document.querySelectorAll('#clist input').length);console.log('   물건값 칸',n,'개 |',await p.textContent('#cnote'));
  // 한 글자씩 쳐도 칸이 유지되는지
- await p.click('#cc-0');await p.keyboard.type('6000',{delay:40});await p.keyboard.press('Tab');await p.keyboard.type('2500',{delay:40});await p.keyboard.press('Tab');await p.waitForTimeout(300);
- const vals=await p.evaluate(()=>[...document.querySelectorAll('#clist input')].slice(0,3).map(e=>e.value));console.log('   적은 값',JSON.stringify(vals),'| 상품 화면 같은 칸',await p.evaluate(()=>document.getElementById('pc-0').value));
- ok(vals[0]==='6,000'&&vals[1]==='2,500','물건값이 제대로 안 들어감 '+JSON.stringify(vals));ok(await p.evaluate(()=>document.getElementById('pc-0').value)==='6,000','상품 화면 칸이 안 맞음');
+ ok(/주문 수량이나 재고를 비워 둔 상품/.test(await p.textContent('#cnote'))||n===0,'비워 두면 한 달 치로 계산한다고 알려 준다');
+ // 물건값 → 한 번에 주문 → 지금 재고 → 다음 상품 물건값 순서로 탭이 넘어가고, 한 글자씩 쳐도 칸이 유지되는지
+ await p.click('#cc-0');for(const v of ['6000','300','250','2500']){await p.keyboard.type(v,{delay:40});await p.keyboard.press('Tab')}await p.waitForTimeout(300);
+ const vals=await p.evaluate(()=>['cc-0','cq-0','cs-0','cc-1'].map(i=>(document.getElementById(i)||{}).value));console.log('   적은 값',JSON.stringify(vals),'| 상품 화면 같은 칸',await p.evaluate(()=>[document.getElementById('pc-0').value,document.querySelector('#pm-0 input[data-k="qty"]').value,document.querySelector('#pm-0 input[data-k="stock"]').value].join('/')));
+ ok(vals.join('|')==='6,000|300|250|2,500','물건값·주문 수량·재고가 제대로 안 들어감 '+JSON.stringify(vals));
+ ok(await p.evaluate(()=>document.getElementById('pc-0').value==='6,000'&&document.querySelector('#pm-0 input[data-k="qty"]').value==='300'&&document.querySelector('#pm-0 input[data-k="stock"]').value==='250'),'상품 화면의 같은 칸이 안 맞음');
+ r=await st();ok(r.over<=0,'물건값 화면 넘침 '+r.over);
  await shot('f-costs');
  // 더 정확하게
  await p.click('.morelink[href="#tune"]');await p.waitForTimeout(350);r=await st();line(r);ok(r.cur==='tune','tune 아님');ok(r.over<=0,'tune 넘침');await shot('f-tune');

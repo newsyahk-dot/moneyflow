@@ -41,10 +41,11 @@ const CHK=`(()=>{const s=spendInfo(),r=s.late?R.late:R.now,lhs=R.start+s.inn-s.b
  await E('Object.keys(EXS.prod).forEach(k=>{EXS.prod[k]={cost:EXS.prod[k].cost}});recalc(true)');
  {const c=await E(CHK);console.log('     ',JSON.stringify({guess:c.guess,sp:c.sp}));ok(c.guess===true,'어림으로 채운 계산이라고 표시된다');
   await go('spend');const t=await text();console.log('     화면:',t);ok(/주문 수량과 재고를 적으면/.test(t)&&!/써도 돼요/.test(t)&&!/만 원까지/.test(t),'금액을 말하지 않고 적어 달라고 한다');ok(await over()<=0,'넘치지 않음');await shot('guess');
-  await go('summary');const st=await sumText();ok(!/지금 써도 되는 돈/.test(st)&&/주문 수량과 재고를 적으면 더 정확해져요/.test(st),'결론 화면에도 금액 대신 적어 달라는 줄이 나온다');await shot('sum-guess');
+  await go('summary');const st=await sumText();ok(!/지금 써도 되는 돈/.test(st)&&/주문 수량과 재고를 적으면 더 정확해져요/.test(st)&&/주문 수량을 어림한 계산/.test(st),'결론 화면에도 금액 대신 적어 달라는 줄과 어림이라는 표시가 나온다');await shot('sum-guess');
   ok(/알 수 없음/.test(await E('aiOverview().지금_써도_되는_돈')),'AI에게도 알 수 없다고 준다');
-  await go('spend');await p.click('#sp-out .morelink');await p.waitForTimeout(400);ok(await p.evaluate(()=>document.body.dataset.screen)==='p1','누르면 상품의 주문·재고 화면으로 간다');
-  await p.fill('#pm-0 input[data-k="qty"]','3000');await p.waitForTimeout(300);ok(await E('R.guess')===true,'한 상품만 적으면 아직 어림이다');
+  await go('spend');await p.click('#sp-out .morelink');await p.waitForTimeout(400);ok(await p.evaluate(()=>document.body.dataset.screen)==='costs','누르면 주문 수량을 적는 물건값 화면으로 간다');
+  ok(await p.isVisible('#cq-0')&&!(await p.isVisible('#cs-0')),'물건값 화면에 주문 수량 칸이 있고, 재고 파일이 있으면 재고는 묻지 않는다');
+  await p.fill('#cq-0','3000');await p.waitForTimeout(300);ok(await E('R.guess')===true,'한 상품만 적으면 아직 어림이다');
   await E('Object.keys(EXS.prod).forEach(k=>{EXS.prod[k].qty="1500"});recalc(true)');ok(await E('R.guess')===false,'다 적으면 어림 표시가 풀린다');
   await go('spend');ok(/써도 돼요|여유가 없어요/.test(await text()),'다 적으면 금액을 말한다')}
  console.log('== 4. 구매대행');
