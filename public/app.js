@@ -209,7 +209,8 @@ function exampleFiles(){
   return {sales,stock};
 }
 const EX_PROD={"실리콘 조리도구 5종 세트":{cost:3500,qty:3000,lead:30},"냉장고 정리 트레이 4개입":{cost:3200,qty:1500,lead:30},"접이식 대형 빨래 바구니":{cost:9000,qty:1000,lead:45}};
-const EX_NUM={cash:13000000,fixed:1500000,ad:0,settle:"cp_month",days:90,bufMode:"fixed",bufVal:"",promoMode:"list",promoEnd:PROMO_END_DEFAULT,promoPct:"50",feeDelta:"",storMode:"",storTotal:"",svcMode:"on",svcAmt:"",retMode:"",retRate:"",agentRate:"60",shipDays:"",payMode:"now",cardDay:""};
+/* 예시 가게는 ‘장사는 남는데 통장이 비는’ 가게다. 통장 800만 원이면 여섯 달 치 방문 날짜 46일 가운데 45일에 모자란 날이 나오고, 38일은 할 일을 다 하면 풀린다(같은 가게라도 여는 날짜에 따라 결과가 크게 달라진다) */
+const EX_NUM={cash:8000000,fixed:1500000,ad:0,settle:"cp_month",days:90,bufMode:"fixed",bufVal:"",promoMode:"list",promoEnd:PROMO_END_DEFAULT,promoPct:"50",feeDelta:"",storMode:"",storTotal:"",svcMode:"on",svcAmt:"",retMode:"",retRate:"",agentRate:"60",shipDays:"",payMode:"now",cardDay:""};
 
 /* ── 상태 ── */
 let S={cash:"",fixed:"",ad:"",settle:"cp_month",days:90,bufMode:"fixed",bufVal:"",promoMode:"list",promoEnd:PROMO_END_DEFAULT,promoPct:"50",feeDelta:"",storMode:"",storTotal:"",svcMode:"on",svcAmt:"",retMode:"",retRate:"",biz:"stock",agentRate:"",shipDays:"",payMode:"now",cardDay:"",prod:{}};

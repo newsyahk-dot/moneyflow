@@ -22,6 +22,10 @@ let bad=0;const ok=(c,m)=>{console.log((c?'  ok  ':'  !!  ')+m);if(!c)bad++};
 
  console.log('== 2. 도구에서 안내와 의견으로 가는 길');
  {const p=await open(390);await p.goto(U+'/',{waitUntil:'networkidle'});await p.waitForTimeout(900);
+  ok(/모자라요/.test(await p.evaluate(()=>[...document.querySelectorAll('#sum [data-part="summary"]')].map(e=>e.innerText).join(' '))),'예시 가게의 첫 화면이 안내 한 장과 같은 장면이다(통장이 모자라요) — 날짜에 따라 드물게 아닐 수 있다');
+  await p.evaluate(()=>{location.hash='input'});await p.waitForTimeout(400);ok(await p.isVisible('a[href="/feedback?from=file"]'),'파일 넣는 화면에 ‘파일이 잘 안 읽히나요?’ 줄이 보인다');
+  await p.click('a[href="/feedback?from=file"]');await p.waitForTimeout(900);ok(/파일이 잘 안 읽혔나요/.test(await p.textContent('#fb-title'))&&/칸 이름/.test(await p.getAttribute('#fb-text','placeholder')),'그 줄로 가면 무엇을 적으면 좋은지 알려 준다');
+  await p.goto(U+'/',{waitUntil:'networkidle'});await p.waitForTimeout(700);
   await p.evaluate(()=>{location.hash='pick'});await p.waitForTimeout(400);ok(await p.isVisible('#v-pick a[href="/feedback"]'),'‘더 궁금한 것’에 의견 보내기 줄이 보인다');
   await p.evaluate(()=>{location.hash='menu'});await p.waitForTimeout(400);ok(await p.isVisible('.sitefoot a[href="/intro"]')&&await p.isVisible('.sitefoot a[href="/feedback"]'),'전체 메뉴 아래에 도구 소개와 의견 보내기가 있다');
   await p.context().close()}

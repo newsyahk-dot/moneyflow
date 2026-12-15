@@ -25,6 +25,7 @@ const CHK=`(()=>{const s=spendInfo(),r=s.late?R.late:R.now,lhs=R.start+s.inn-s.b
    if(c.sp>0){ok(c.a0>=c.buf-1&&c.aL>=c.buf-1,tag+': 그만큼 꺼내도 예상대로일 때와 정산이 2주 늦을 때 모두 남겨 둘 돈이 남는다 ('+c.a0+', '+c.aL+' / '+c.buf+')');
      ok(c.today||c.b0<c.buf||c.bL<c.buf,tag+': 1만 원 더 꺼내면 둘 중 하나는 깨진다')}return c};
 
+ await E('EXS.cash="13000000";recalc(true)'); // 이 검사는 통장 1,300만 원인 가게를 전제로 쓴 것이라 예시 가게의 통장을 직접 정한다
  console.log('== 1. 예시 가게(사입, 주문 수량·재고가 다 적혀 있음)');
  {const c=await check('사입');await go('spend');const t=await text();console.log('     화면:',t.slice(0,300));
   ok(!c.guess,'예시 가게는 금액을 말한다');
@@ -49,10 +50,10 @@ const CHK=`(()=>{const s=spendInfo(),r=s.late?R.late:R.now,lhs=R.start+s.inn-s.b
   await E('Object.keys(EXS.prod).forEach(k=>{EXS.prod[k].qty="1500"});recalc(true)');ok(await E('R.guess')===false,'다 적으면 어림 표시가 풀린다');
   await go('spend');ok(/써도 돼요|여유가 없어요/.test(await text()),'다 적으면 금액을 말한다')}
  console.log('== 4. 구매대행');
- await E('loadExample();S.biz="agent";recalc(true)');{const c=await check('구매대행(바로)');ok(!c.guess,'구매대행은 주문 수량을 묻지 않으니 금액을 말한다');await go('spend');const t=await text();console.log('     화면:',t.slice(0,300));ok(!/재고/.test(t),'재고 이야기가 없다');ok(await over()<=0,'넘치지 않음');await shot('agent')}
+ await E('loadExample();EXS.cash="13000000";S.biz="agent";recalc(true)');{const c=await check('구매대행(바로)');ok(!c.guess,'구매대행은 주문 수량을 묻지 않으니 금액을 말한다');await go('spend');const t=await text();console.log('     화면:',t.slice(0,300));ok(!/재고/.test(t),'재고 이야기가 없다');ok(await over()<=0,'넘치지 않음');await shot('agent')}
  await E('EXS.payMode="card";EXS.cardDay=String(dayOf(0).getDate()%28+1);recalc(true)');{const c=await check('구매대행(카드, 결제일이 며칠 뒤)');await go('spend');const t=await text();console.log('     화면:',t.slice(0,300));ok(c.today?/지금 통장을 기준으로/.test(t):/카드값\(카드로 산 물건값\)/.test(t),c.today?'카드: 지금이 가장 적으면 지금 통장을 기준으로 한다':'카드: 카드값 줄이 나온다');ok(await over()<=0,'넘치지 않음');await shot('card')}
  console.log('== 5. 여유가 없을 때와 모자랄 때');
- await E('loadExample();S.biz="stock";EXS.bufMode="custom";EXS.bufVal="9000000";recalc(true)');{const c=await check('남겨 둘 돈이 큼');await go('spend');const t=await text();ok(c.sp===0&&/여유가 없어요/.test(t),'남겨 둘 돈보다 적으면 여유가 없다고 한다');await shot('none')}
+ await E('loadExample();EXS.cash="13000000";S.biz="stock";EXS.bufMode="custom";EXS.bufVal="9000000";recalc(true)');{const c=await check('남겨 둘 돈이 큼');await go('spend');const t=await text();ok(c.sp===0&&/여유가 없어요/.test(t),'남겨 둘 돈보다 적으면 여유가 없다고 한다');await shot('none')}
  await E('EXS.bufMode="fixed";EXS.cash="3000000";recalc(true)');{const c=await check('모자람');await go('spend');const t=await text();console.log('     화면:',t.slice(0,150));ok(c.sp===0&&c.nowMin<0&&/꺼내 쓸 돈이/.test(t)&&/모자라요/.test(t),'통장이 모자라는 가게에는 꺼낼 돈이 없다고 한다');ok(await over()<=0,'넘치지 않음');await shot('neg');
    await go('summary');ok(!/지금 써도 되는 돈/.test(await sumText()),'그때는 결론 화면에 그 줄이 없다')}
  console.log('== 6. 통장이 계속 늘기만 하는 가게');

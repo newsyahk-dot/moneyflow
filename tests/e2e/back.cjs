@@ -21,7 +21,7 @@ await go(p,'pick');ok(!(await p.evaluate(()=>[...document.querySelectorAll('#pic
 ok(await p.evaluate(()=>[...document.querySelectorAll('#pick-rows a')].some(a=>/들어오고 나가는/.test(a.textContent))),'고르는 화면에 달력 줄이 있다');
 await go(p,'cal');await shot(p,'cal-ex');ok(await over(p)<=0,'달력 화면이 넘치지 않는다');
 {const c=await p.evaluate(()=>({months:document.querySelectorAll('#cal-out details').length,open:document.querySelectorAll('#cal-out details[open]').length,rows:document.querySelectorAll('#cal-out .ev').length,low:document.querySelectorAll('#cal-out .ev.k-low').length,first:document.querySelector('#cal-out').innerText.replace(/\n+/g,' | ').slice(0,260)}));
- console.log('     달력:',JSON.stringify(c));ok(c.months>=6&&c.months<=7&&c.open===3,'달마다 묶고 앞의 두 달과 가장 적은 날이 든 달을 펼친다');ok(c.rows>10&&c.low===1,'일정 줄이 있고 가장 적은 날이 한 번 나온다');
+ console.log('     달력:',JSON.stringify(c));ok(c.months>=6&&c.months<=7&&c.open===3,'달마다 묶고 앞의 두 달과 가장 적은 날이 든 달을 펼친다');ok(c.rows>10&&(c.low===1||c.low===2),'일정 줄이 있고 가장 적은 날(모자라면 모자라기 시작하는 날도)이 나온다');
  const chk=await E(p,'(()=>{const ev=calEvents(),r=R.now;const si=ev.filter(e=>e.k==="in").reduce((a,e)=>a+e.amt,0),ri=r.inn.reduce((a,v)=>a+(v>=5000?v:0),0);const so=-ev.filter(e=>e.k==="out").reduce((a,e)=>a+e.amt,0);let ro=r.stockOut.reduce((a,v)=>a+v,0)+r.taxes.reduce((a,x)=>a+x[1],0)+r.svcPaid;for(let t=0;t<H;t++)if(dayOf(t).getDate()===25)ro+=R.fixed;return [Math.round(si),Math.round(ri),Math.round(so),Math.round(ro),Math.round(R.start+si-so),Math.round(r.end)]})()');
  console.log('     합계 대조 [들어옴 달력,계산 / 나감 달력,계산 / 시작+들어옴−나감, 6개월 뒤 통장]:',JSON.stringify(chk));
  ok(chk[0]===chk[1],'달력의 들어오는 돈 합 = 계산의 정산 합');ok(chk[2]===chk[3],'달력의 나가는 돈 합 = 계산의 지출 합');ok(Math.abs(chk[4]-chk[5])<=2,'시작 통장 + 들어온 돈 − 나간 돈 = 6개월 뒤 통장')}
@@ -39,7 +39,7 @@ await go(p,'cal');{const [dl]=await Promise.all([p.waitForEvent('download'),p.cl
  const unf=txt.replace(/\r\n /g,'');const sums=[...unf.matchAll(/SUMMARY:(.*)\r\n/g)].map(m=>m[1]);const starts=[...unf.matchAll(/DTSTART;VALUE=DATE:(\d{8})/g)].map(m=>m[1]);
  console.log('     파일 이름',dl.suggestedFilename(),'| 일정',evs,'개 | 가장 긴 줄',maxb,'바이트');sums.forEach((x,i)=>console.log('       ',starts[i],x));
  ok(dl.suggestedFilename().endsWith('.ics'),'ics 파일로 내려받는다');ok(txt.startsWith('BEGIN:VCALENDAR\r\n')&&txt.endsWith('END:VCALENDAR\r\n'),'달력 파일 틀이 맞다');ok(!/[^\r]\n/.test(txt),'줄 끝이 모두 CRLF');ok(maxb<=75,'한 줄이 75바이트를 넘지 않는다');
- ok(evs===sums.length&&evs===starts.length&&evs>=4,'일정마다 제목과 날짜가 있다');ok(sums.some(x=>/통장이 가장 적은 날/.test(x))&&sums.some(x=>/부가세/.test(x))&&sums.some(x=>/발주할 날/.test(x))&&sums.some(x=>/다시 확인/.test(x)),'네 가지 일정이 들어 있다');
+ ok(evs===sums.length&&evs===starts.length&&evs>=4,'일정마다 제목과 날짜가 있다');ok(sums.some(x=>/통장이 가장 적은 날|통장이 모자라기 시작하는 날/.test(x))&&sums.some(x=>/부가세/.test(x))&&sums.some(x=>/발주할 날/.test(x))&&sums.some(x=>/다시 확인/.test(x)),'네 가지 일정이 들어 있다');
  ok(starts.every(d=>d>='20261210'&&d<='20270615'),'날짜가 오늘부터 6개월 안이다');ok(starts.includes('20261224'),'2주 뒤 다시 확인하기가 12월 24일이다');ok(!/�/.test(txt),'글자가 깨지지 않았다');
  ok((await p.textContent('#st-ics')).includes('내려받았어요'),'내려받았다고 알려 준다')}
 // 내 파일
