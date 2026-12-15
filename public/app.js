@@ -284,7 +284,7 @@ function build(){
     let lead=u.lead===""||u.lead==null?NaN:num(u.lead);if(!(lead>=0)){lead=30;assumed.push("받기까지 30일")}
     let stock=stockFile!=null?stockFile:(u.stock===""||u.stock==null?NaN:num(u.stock));if(!(stock>=0)){stock=Math.round(units);assumed.push("재고(한 달 치)")}
     const sref=Math.max(stock,units/2,1),stor=smode==="file"&&A.has.stor?o.stor/days*30:0;
-    return {name:o.name,units,price,r:rr,fee,fee2,cat,logi,logi2,pe,size,sizeAuto,sizeInf,ad,cost,qty,lead:Math.round(lead),stock,sref,stor,stockFile,assumed,ok:cost>0};
+    return {name:o.name,units,price,r:rr,fee,fee2,cat,logi,logi2,pe,size,sizeAuto,sizeInf,ad,cost,qty,lead:Math.round(lead),stock,sref,stor,stockFile,assumed,guess:assumed.some(a=>/^(주문 수량|재고)/.test(a)),ok:cost>0};
   });
   if(!ag&&smode==="total"&&storTotal>0){const w=r=>r.sref*SIZES[r.size][1],tw=rows.filter(r=>r.ok).reduce((a,r)=>a+w(r),0);rows.forEach(r=>{if(r.ok&&tw>0)r.stor=storTotal*w(r)/tw})}
   const saver=c.settle==="cp_fast",totRet=rows.filter(x=>x.ok).reduce((a,x)=>a+x.units*x.r,0),paid=saver?0:(totRet>FREE_RET?1-FREE_RET/totRet:0);
@@ -322,6 +322,7 @@ function recalc(first){
   R.svc=SVC>0&&ps.reduce((a,p)=>a+p.units*p.price,0)>=SVC_MIN?SVC:0;
   R.keep=R.promo?run(ps.map(p=>Object.assign({},p,{pe:Infinity})),settle,start,fixed):null;
   R.worst=run(ps,settle,start,fixed,stressOpt(CASES[4][1]));R.stressBuf=Math.max(0,now.min-R.worst.min);
+  R.late=run(ps,settle,start,fixed,stressOpt(CASES[2][1]));R.guess=!B.agent&&ps.some(p=>p.guess);
   const bm=c.bufMode||"fixed";R.buf=bm==="none"?0:bm==="stress"?R.stressBuf:bm==="custom"?num(c.bufVal):fixed;
   keepData();keepTrack();
   render(first);
@@ -444,7 +445,9 @@ function renderSummary(){
    else if(n.min<R.buf)h+='<p class="eye">앞으로 6개월'+bz+'</p><p class="verdict">통장이 비지는 않지만<br><span class="caut">여유분 아래로</span> 내려가요</p>'
      +hero("가장 적을 때",n.min,"caut",md(n.mi))+'<div class="facts">'+row("남겨 두기로 한 돈",man(R.buf))+row("모자라는 여유분",man(R.buf-n.min),"caut")+tax1+'</div>'+more(row("6개월 뒤 통장",man(n.end))+pl+fee+taxMore);
    else h+='<p class="eye">앞으로 6개월'+bz+'</p><p class="verdict">통장이 비는 날은<br><span class="good">없어요</span></p>'
-     +hero("가장 적을 때도",n.min,"",md(n.mi))+'<div class="facts">'+row("지금 써도 되는 돈",man(spendInfo().sp),"good")+(R.buf>0?row("남겨 두기로 한 돈",man(R.buf)):"")+row("6개월 뒤 통장",man(n.end))+tax1+'</div>'+more(pl+fee+taxMore)}
+     +hero("가장 적을 때도",n.min,"",md(n.mi))+'<div class="facts">'+(R.guess?"":row("지금 써도 되는 돈",man(spendInfo().sp),spendInfo().sp>0?"good":"caut"))+(R.buf>0?row("남겨 두기로 한 돈",man(R.buf)):"")+row("6개월 뒤 통장",man(n.end))+tax1+'</div>'+more(pl+fee+taxMore)}
+  /* 주문 수량·재고를 비워 둔 채 나온 결과는 낙관적일 수 있다 */
+  if(R.guess)h+='<a class="morelink" href="#p'+(R.B.rows.findIndex(r=>r.ok&&r.guess)+1)+'">주문 수량과 재고를 적으면 더 정확해져요 ›</a>';
   h+='</div>';
   /* 그림 */
   let bt=-1,bv=0;for(let t=0;t<=n.mi;t++)if(n.stockOut[t]>bv){bv=n.stockOut[t];bt=t}
@@ -688,34 +691,42 @@ function renderCal(){
 }
 /* ── 지금 얼마까지 써도 되나요 ──
    오늘 X를 꺼내면 앞으로의 통장이 날마다 X만큼 낮아진다. 그래서 꺼낼 수 있는 돈 = (가장 적은 날 통장과 지금 통장 중 적은 쪽) − 남겨 둘 돈.
+   예상대로일 때와 쿠팡 정산이 2주 늦어질 때를 둘 다 계산해서 적은 쪽을 말한다(예상대로만 세면 여유가 하나도 없는 금액이 된다).
+   사입인데 주문 수량이나 재고를 비워 뒀으면 금액을 말하지 않는다(한 달 치씩 주문한다고 채운 값이라 몇 배로 부풀 수 있다).
    아래 줄들은 지금 통장에서 가장 적은 날 통장까지를 1원도 안 틀리게 잇는다. */
-function spendInfo(){
-  const n=R.now,mi=n.mi;let inn=0,buy=0,fx=0;
-  for(let t=0;t<=mi;t++){inn+=n.inn[t];buy+=n.stockOut[t];if(dayOf(t).getDate()===25)fx+=R.fixed}
-  const tax=n.taxes.filter(x=>x[0]<=mi).reduce((a,x)=>a+x[1],0),svc=(n.svcs||[]).filter(t=>t<=mi).length*SVC;
-  const today=R.start<=n.min,base=today?R.start:n.min;
-  return {mi,inn,buy,fx,tax,svc,min:n.min,buf:R.buf,today,base,sp:Math.max(base-R.buf,0)};
+function spendOf(r){
+  const mi=r.mi;let inn=0,buy=0,fx=0;
+  for(let t=0;t<=mi;t++){inn+=r.inn[t];buy+=r.stockOut[t];if(dayOf(t).getDate()===25)fx+=R.fixed}
+  const tax=r.taxes.filter(x=>x[0]<=mi).reduce((a,x)=>a+x[1],0),svc=(r.svcs||[]).filter(t=>t<=mi).length*SVC;
+  const today=R.start<=r.min,base=today?R.start:r.min;
+  return {mi,inn,buy,fx,tax,svc,min:r.min,buf:R.buf,today,base,sp:Math.max(base-R.buf,0)};
 }
+function spendInfo(){const a=spendOf(R.now),b=spendOf(R.late),late=b.sp<a.sp;return Object.assign({},late?b:a,{late,plain:a.sp,guess:!!R.guess})}
 function renderSpend(){
   const out=$("sp-out");if(!out)return;
   if(!R||R.empty){out.innerHTML='<p class="say">자료 넣기에서 파일과 물건값을 먼저 넣어 주세요.</p>';return}
-  const s=spendInfo(),B=R.B,day=md(s.mi),neg=s.min<0;
+  const s=spendInfo(),B=R.B,day=md(s.mi),neg=R.now.min<0;
+  if(s.guess){const gi=B.rows.findIndex(r=>r.ok&&r.guess),n=B.rows.filter(r=>r.ok&&r.guess).length;
+    out.innerHTML='<p class="verdict">주문 수량과 재고를 적으면<br>알려 드려요</p><p class="say">상품 '+n+'개의 주문 수량이나 재고가 비어 있어요. 지금은 한 달 치씩 주문한다고 보고 계산해요.</p><p class="say">이대로 금액을 말하면 실제보다 몇 배 크게 나올 수 있어요.</p><a class="morelink" href="#p'+(gi+1)+'">주문 수량과 재고 적기 ›</a>';return}
   const row=(a,b,cls)=>'<div'+(cls?' class="'+cls+'"':'')+'><small>'+a+'</small><strong>'+b+'</strong></div>';
   let h="";
   if(neg)h+='<p class="verdict">지금은 꺼내 쓸 돈이<br><span class="loss">없어요</span></p><p class="say">그대로 둬도 '+day+'에 통장이 '+man(s.min)+' 모자라요. 한 장 요약의 할 일을 먼저 보세요.</p>';
+  else if(s.sp<=0&&s.late)h+='<p class="verdict">지금은 꺼내 쓸 <span class="caut">여유가 없어요</span></p><p class="say">쿠팡 정산이 2주 늦어지면 '+day+'에 통장이 '+(s.min<0?man(s.min)+' 모자라요.':'남겨 두기로 한 돈보다 '+man(s.buf-s.base)+' 적어요.')+'</p>';
   else if(s.sp<=0)h+='<p class="verdict">지금은 꺼내 쓸 <span class="caut">여유가 없어요</span></p><p class="say">'+(s.today?'지금 통장이':day+'에 통장이')+' 남겨 두기로 한 돈보다 '+man(s.buf-s.base)+' 적어요.</p>';
-  else h+='<p class="verdict">지금 <span class="good">'+man(s.sp)+'</span>까지<br>써도 돼요</p><p class="say">통장에는 '+man(R.start)+'이 있어요. '+(R.start-s.sp>0?'그중 '+man(R.start-s.sp)+'은 앞으로 나갈 돈을 치르려고 남겨 둬야 해요.':'')+'</p>';
-  h+='<h2 style="margin-top:26px">어떻게 나온 금액인가요</h2><div class="facts">'+row("지금 통장",man(R.start));
+  else h+='<p class="verdict">지금 <span class="good">'+man(s.sp)+'</span>까지<br>써도 돼요</p><p class="say">통장에는 '+man(R.start)+'이 있어요. '+(s.late?'쿠팡 정산이 2주 늦어져도 버티는 만큼만 셌어요.':R.start-s.sp>0?'그중 '+man(R.start-s.sp)+'은 앞으로 나갈 돈을 치르려고 남겨 둬야 해요.':'')+'</p>';
+  h+='<h2 style="margin-top:26px">어떻게 나온 금액인가요</h2>'+(s.late?'<p class="lede">쿠팡 정산이 2주 늦어지는 경우로 계산했어요.</p>':'')+'<div class="facts">'+row("지금 통장",man(R.start));
   if(!s.today){
-    if(s.inn>0)h+=row(day+"까지 쿠팡에서 들어오는 돈","+"+man(s.inn));
+    if(s.inn>0)h+=row(day+"까지 쿠팡에서 들어오는 돈"+(s.late?"(2주 늦게)":""),"+"+man(s.inn));
     if(s.buy>0)h+=row(day+"까지 "+(B.agent?(B.card?"카드값(카드로 산 물건값)":"물건값"):"물건값(재고 주문)"),"−"+man(s.buy));
     if(s.fx>0)h+=row("매달 나가는 돈","−"+man(s.fx));
     if(s.tax>0)h+=row("부가세(어림)","−"+man(s.tax));
     if(s.svc>0)h+=row("쿠팡 서비스 이용료","−"+man(s.svc));
-    h+=row(day+" 통장 · 가장 적은 날",(neg?"−":"")+man(s.min),"sum")}
+    h+=row(day+" 통장 · 가장 적은 날",(s.min<0?"−":"")+man(s.min),"sum")}
   if(s.buf>0)h+=row("남겨 둘 돈","−"+man(s.buf));
   h+=row("지금 써도 되는 돈",man(s.sp),"sum")+'</div>';
-  h+='<p class="fine">'+(s.today?'앞으로 6개월 동안 통장이 지금보다 내려가지 않아서, 지금 통장을 기준으로 했어요. ':'오늘 이만큼을 꺼내면 '+day+'에는 남겨 둘 돈만 남아요. ')+'판매가 지금처럼 이어질 때의 계산이에요. 종합소득세와 계산에 넣지 않은 지출은 빠져 있어요. 만 원 아래는 반올림해서 합이 1만 원쯤 어긋나 보일 수 있어요. 남겨 둘 돈은 <a href="#buffer">여기</a>에서 바꿀 수 있어요.</p>';
+  h+='<p class="fine">'+(s.late&&s.plain>s.sp?'정산이 예상한 날에 들어오면 '+man(s.plain)+'까지 꺼낼 수 있어요. 늦어질 때를 대비해 적은 쪽을 말했어요. ':'')
+    +(s.today?'앞으로 6개월 동안 통장이 지금보다 내려가지 않아서, 지금 통장을 기준으로 했어요. ':s.sp>0?'오늘 이만큼을 꺼내면 '+(s.late?'정산이 2주 늦어져도 ':'')+day+'에는 남겨 둘 돈만 남아요. ':'')
+    +'판매가 지금처럼 이어질 때의 계산이에요. 판매가 줄거나 물건값이 오르는 경우는 넣지 않았어요. 종합소득세와 계산에 넣지 않은 지출도 빠져 있어요. 만 원 아래는 반올림해서 합이 1만 원쯤 어긋나 보일 수 있어요. 남겨 둘 돈은 <a href="#buffer">여기</a>에서 바꿀 수 있어요.</p>';
   out.innerHTML=h;
 }
 /* 달력 파일(.ics). 종일 일정으로 넣고 전날 아침에 알림이 뜬다. */
@@ -917,7 +928,7 @@ const wman=v=>(v<0?"-":"")+cm(Math.abs(v)/1e4)+"만 원";
 const pl=v=>cm(Math.abs(v)/1e4)+"만 원 "+(v>=0?"남음":"손해");
 function aiOverview(){
   const n=R.now,m={};for(let t=0;t<H;t++){const k=(dayOf(t).getMonth()+1)+"월";if(!(k in m)||n.cash[t]<m[k].v)m[k]={v:n.cash[t],d:md(t)}}
-  return {오늘:ymd(T0),지금_통장:wman(R.start),남겨_둘_돈:wman(R.buf),지금_써도_되는_돈:wman(spendInfo().sp)+" (오늘 꺼내도 통장이 가장 적은 날에 남겨 둘 돈이 지켜지는 한도. 종합소득세는 넣지 않음)",매달_나가는_돈:wman(R.fixed),정산_방식:SETTLE[R.settle].n,
+  return {오늘:ymd(T0),지금_통장:wman(R.start),남겨_둘_돈:wman(R.buf),지금_써도_되는_돈:R.guess?"알 수 없음(주문 수량이나 재고가 비어 있어서 한 달 치씩 주문한다고 채운 계산이라, 금액을 말하면 실제보다 클 수 있음)":wman(spendInfo().sp)+" (오늘 꺼내도, 쿠팡 정산이 2주 늦어져도 통장이 가장 적은 날에 남겨 둘 돈이 지켜지는 한도. 판매 감소와 종합소득세는 넣지 않음)",매달_나가는_돈:wman(R.fixed),정산_방식:SETTLE[R.settle].n,
     파는_방식:R.B.agent?"구매대행. 주문이 들어온 날 그만큼만 사고 재고는 없음. 물건값은 판매가의 "+R.B.rate+"%로 봤고 "+(R.B.card?"신용카드로 사서 다음 달 "+R.B.card+"일에 한꺼번에 나감":"산 날 바로 나감")+". 주문 "+R.B.conf+"일 뒤 구매확정으로 봄":"사입. 미리 사 두고 팖",
     앞으로_6개월:{통장이_가장_적은_날:md(n.mi),그날_통장:wman(n.min),통장이_마이너스인_날수:n.below,장사_손익:pl(n.acc)},
     달마다_가장_적은_통장:Object.fromEntries(Object.entries(m).map(([k,o])=>[k,wman(o.v)+" ("+o.d+")"])),
